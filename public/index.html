@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2026 Predictions</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            2026 Predictions
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div id="whoPill" class="pill" style="display:none;"></div>
+          <button id="logoutBtn" class="btn" style="display:none;">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div id="viewAuth" style="display:none;">
+        <div class="grid">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Login</h2>
+                <p class="sub">Use your username + password</p>
+              </div>
+            </div>
+            <div class="bd">
+              <label>Username</label>
+              <input id="loginUsername" autocomplete="username" />
+              <label>Password</label>
+              <input id="loginPassword" type="password" autocomplete="current-password" />
+              <div class="row" style="margin-top:12px;">
+                <button id="loginBtn" class="btn primary">Login</button>
+                <a class="btn" href="#signup" style="display:inline-flex;align-items:center;justify-content:center;">Sign up</a>
+              </div>
+              <div id="loginMsg" class="msg"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>How it works</h2>
+              </div>
+            </div>
+            <div class="bd">
+              <div class="list">
+                <div class="item">
+                  <div class="meta"><strong>Stage 1</strong><span>Write 3 predictions</span></div>
+                  <div class="pred">Only you can see your predictions until they’re locked.</div>
+                </div>
+                <div class="item">
+                  <div class="meta"><strong>Stage 2</strong><span>Vote true / false</span></div>
+                  <div class="pred">Vote on everyone else’s predictions to generate odds.</div>
+                </div>
+                <div class="item">
+                  <div class="meta"><strong>Stage 3</strong><span>Resolve + leaderboard</span></div>
+                  <div class="pred">At the end of 2026, we'll resolve the predictions and see who had the highest score.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewSignup" style="display:none;">
+        <div class="grid">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Sign up</h2>
+                <p class="sub">Open signup until predictions are locked</p>
+              </div>
+            </div>
+            <div class="bd">
+              <label>Username (3–24 chars, letters/numbers/_)</label>
+              <input id="suUsername" autocomplete="username" />
+              <label>Password (min 6 chars)</label>
+              <input id="suPassword" type="password" autocomplete="new-password" />
+              <div class="row" style="margin-top:12px;">
+                <button id="signupBtn" class="btn primary">Create account</button>
+                <a class="btn" href="#login" style="display:inline-flex;align-items:center;justify-content:center;">Back to login</a>
+              </div>
+              <div id="signupMsg" class="msg"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Heads up</h2>
+                <p class="sub">A few rules</p>
+              </div>
+            </div>
+            <div class="bd">
+              <div class="list">
+                <div class="item">
+                  <div class="meta"><strong>Write clearly</strong><span>Make it judgeable</span></div>
+                  <div class="pred">Ambiguous predictions lead to arguments later—be specific.</div>
+                </div>
+                <div class="item">
+                  <div class="meta"><strong>Stage locks</strong><span>No edits after lock</span></div>
+                  <div class="pred">Once stage 1 is locked, predictions can’t be changed.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewStage1" style="display:none;">
+        <div class="grid">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Stage 1: Your predictions</h2>
+                <p class="sub">Write 3 predictions for 2026 (only you can see these for now)</p>
+              </div>
+              <div class="pill"><strong>Editable</strong></div>
+            </div>
+            <div class="bd">
+              <label>Prediction #1</label>
+              <textarea id="p1" placeholder="Example: Company X acquires Company Y by Oct 2026..."></textarea>
+              <label>Prediction #2</label>
+              <textarea id="p2"></textarea>
+              <label>Prediction #3</label>
+              <textarea id="p3"></textarea>
+              <div class="row" style="margin-top:12px;">
+                <button id="savePredBtn" class="btn primary">Save</button>
+              </div>
+              <div id="predMsg" class="msg"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Next</h2>
+                <p class="sub">Waiting on admin to lock predictions</p>
+              </div>
+            </div>
+            <div class="bd">
+              <p class="msg">
+                Once <strong>jjcm</strong> locks everyone’s predictions, you’ll move to voting.
+              </p>
+              <div id="adminQuick" style="display:none;">
+                <a class="btn" href="#admin" style="display:inline-flex;align-items:center;justify-content:center;">Go to admin dashboard</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewStage2" style="display:none;">
+        <div class="grid">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Stage 2: Voting</h2>
+              </div>
+              <div class="pill" id="voteProgressPill"><strong>0%</strong></div>
+            </div>
+            <div class="bd">
+              <div id="voteList" class="list"></div>
+              <div id="voteMsg" class="msg"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Admin lock</h2>
+                <p class="sub">You must vote on everything before stage 3 can start</p>
+              </div>
+            </div>
+            <div class="bd">
+              <p class="msg">When everyone is done, <strong>jjcm</strong> will lock voting and start resolution.</p>
+              <div id="adminQuick2" style="display:none;">
+                <a class="btn" href="#admin" style="display:inline-flex;align-items:center;justify-content:center;">Go to admin dashboard</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewAdmin" style="display:none;">
+        <div class="grid">
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Admin dashboard</h2>
+                <p class="sub">Stage controls + completion checks</p>
+              </div>
+              <div class="kpi">
+                <div class="pill" id="stagePill"><strong>Stage</strong></div>
+                <div class="pill" id="usersPill"><strong>Users</strong></div>
+              </div>
+            </div>
+            <div class="bd">
+              <div class="row">
+                <button id="lockPredBtn" class="btn primary">Lock predictions → Stage 2</button>
+                <button id="lockVotesBtn" class="btn primary">Lock voting → Stage 3</button>
+              </div>
+              <div class="row" style="margin-top:10px;">
+                <a class="btn ok" href="#resolve" style="display:inline-flex;align-items:center;justify-content:center;">Open resolution view</a>
+                <button id="refreshAdminBtn" class="btn">Refresh</button>
+              </div>
+              <div id="adminMsg" class="msg"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd">
+              <div>
+                <h2>Completion</h2>
+                <p class="sub">Who’s ready for lock</p>
+              </div>
+            </div>
+            <div class="bd">
+              <h3 style="margin:0 0 8px;font-size:13px;color:var(--slate);">Predictions filled (must be 3/3)</h3>
+              <table class="table" id="predTable"></table>
+              <div style="height:12px;"></div>
+              <h3 style="margin:0 0 8px;font-size:13px;color:var(--slate);">Voting complete (must be 100%)</h3>
+              <table class="table" id="voteTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewResolve" style="display:none;">
+        <div class="stage3">
+          <div class="card slide">
+            <div class="who" id="resMeta"></div>
+            <h1 id="resTitle">Prediction</h1>
+            <div class="big" id="resText"></div>
+            <div class="msg" id="resOdds"></div>
+            <div id="resVoters" class="resVoters"></div>
+            <div class="controls">
+              <button id="prevBtn" class="btn">Prev</button>
+              <button id="nextBtn" class="btn">Next</button>
+              <button id="markTrueBtn" class="btn ok">Mark TRUE</button>
+              <button id="markFalseBtn" class="btn danger">Mark FALSE</button>
+              <button id="clearMarkBtn" class="btn">Clear</button>
+            </div>
+            <div class="msg" id="resMsg"></div>
+          </div>
+          <div class="card leaderboard">
+            <h3>Leaderboard (updates live)</h3>
+            <div id="lb"></div>
+            <div class="msg" style="margin-top:10px;">Tip: This view is intended for screen sharing.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewNotAllowed" style="display:none;">
+        <div class="card">
+          <div class="hd">
+            <div>
+              <h2>Not available</h2>
+              <p class="sub">You don’t have access to this view</p>
+            </div>
+          </div>
+          <div class="bd">
+            <p class="msg">If you think this is wrong, log out and log back in.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
+
+
