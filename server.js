@@ -491,6 +491,199 @@ async function main() {
     res.json({ scores });
   });
 
+  // --- Read-only board overview (stage-aware, no writes)
+  app.get("/api/board", (_req, res) => {
+    const stage = getStage();
+    const users = db.prepare("SELECT id, username FROM users ORDER BY username ASC").all();
+    const participants = db
+      .prepare(
+        `SELECT u.username,
+                SUM(CASE WHEN TRIM(p.text) <> '' THEN 1 ELSE 0 END) as filled
+         FROM users u
+         LEFT JOIN predictions p ON p.user_id = u.id
+         GROUP BY u.id
+         ORDER BY u.username ASC`
+      )
+      .all()
+      .map((r) => ({ username: r.username, filled: Number(r.filled) || 0 }));
+
+    const filledPredictions = participants.reduce((acc, r) => acc + r.filled, 0);
+    const readyUsers = participants.filter((r) => r.filled === 3).length;
+
+    if (stage === 1) {
+      return res.json({
+        stage,
+        counts: {
+          users: users.length,
+          predictions: users.length * 3,
+          filledPredictions,
+          readyUsers,
+          resolved: 0,
+          pending: 0,
+          resolvedTrue: 0,
+          resolvedFalse: 0,
+        },
+        participants,
+        predictions: [],
+        scores: [],
+        voting: null,
+      });
+    }
+
+    const preds = db
+      .prepare(
+        `SELECT p.id, p.slot, p.text, p.outcome, u.username as author
+         FROM predictions p
+         JOIN users u ON u.id = p.user_id
+         WHERE p.slot IN (1,2,3)
+         ORDER BY u.username ASC, p.slot ASC`
+      )
+      .all();
+
+    if (stage === 2) {
+      const byUser = computeVotingCompletenessByUser().map((r) => ({
+        username: r.username,
+        completed: r.completed,
+        required: r.required,
+      }));
+      const totalCompleted = byUser.reduce((acc, r) => acc + r.completed, 0);
+      const totalRequired = byUser.reduce((acc, r) => acc + r.required, 0);
+      const completeUsers = byUser.filter((r) => r.required > 0 && r.completed >= r.required).length;
+
+      return res.json({
+        stage,
+        counts: {
+          users: users.length,
+          predictions: preds.length,
+          filledPredictions,
+          readyUsers,
+          resolved: 0,
+          pending: preds.length,
+          resolvedTrue: 0,
+          resolvedFalse: 0,
+        },
+        participants,
+        predictions: preds.map((p) => ({
+          id: p.id,
+          slot: p.slot,
+          text: p.text,
+          author: p.author,
+        })),
+        scores: [],
+        voting: {
+          totalCompleted,
+          totalRequired,
+          completeUsers,
+          totalUsers: users.length,
+          byUser,
+        },
+      });
+    }
+
+    // Stage 3: predictions and votes are both locked
+    const usernameById = new Map(users.map((u) => [u.id, u.username]));
+    const votes = db.prepare("SELECT prediction_id, voter_user_id, vote FROM votes").all();
+    const byPred = new Map();
+    for (const v of votes) {
+      if (!byPred.has(v.prediction_id)) byPred.set(v.prediction_id, []);
+      byPred.get(v.prediction_id).push(v);
+    }
+
+    let resolvedTrue = 0;
+    let resolvedFalse = 0;
+    const callStatsByUser = new Map(
+      users.map((u) => [u.username, { total: 0, resolved: 0, hit: 0, missed: 0, pending: 0 }])
+    );
+
+    const augmented = preds.map((p) => {
+      const stats = callStatsByUser.get(p.author);
+      if (stats) stats.total += 1;
+      if (p.outcome === null || p.outcome === undefined) {
+        if (stats) stats.pending += 1;
+      } else if (Number(p.outcome) === 1) {
+        resolvedTrue += 1;
+        if (stats) {
+          stats.resolved += 1;
+          stats.hit += 1;
+        }
+      } else {
+        resolvedFalse += 1;
+        if (stats) {
+          stats.resolved += 1;
+          stats.missed += 1;
+        }
+      }
+
+      let trueCount = 0;
+      let falseCount = 0;
+      const trueVoters = [];
+      const falseVoters = [];
+      const vs = byPred.get(p.id) || [];
+      const voteByVoter = new Map(vs.map((x) => [x.voter_user_id, Number(x.vote) === 1 ? 1 : 0]));
+
+      for (const u of users) {
+        if (u.username === p.author) {
+          trueCount += 1;
+          trueVoters.push(u.username);
+          continue;
+        }
+        if (!voteByVoter.has(u.id)) continue;
+        if (voteByVoter.get(u.id) === 1) {
+          trueCount += 1;
+          trueVoters.push(usernameById.get(u.id) || u.username);
+        } else {
+          falseCount += 1;
+          falseVoters.push(usernameById.get(u.id) || u.username);
+        }
+      }
+
+      return {
+        id: p.id,
+        slot: p.slot,
+        text: p.text,
+        author: p.author,
+        outcome: p.outcome === null || p.outcome === undefined ? null : Number(p.outcome),
+        trueCount,
+        falseCount,
+        trueVoters,
+        falseVoters,
+      };
+    });
+
+    const { scores } = computeScores();
+    const resolved = resolvedTrue + resolvedFalse;
+    const enrichedScores = scores.map((s) => {
+      const st = callStatsByUser.get(s.username) || { total: 0, resolved: 0, hit: 0, missed: 0, pending: 0 };
+      return {
+        username: s.username,
+        points: s.points,
+        callsTotal: st.total,
+        callsResolved: st.resolved,
+        callsHit: st.hit,
+        callsMissed: st.missed,
+        callsPending: st.pending,
+      };
+    });
+
+    res.json({
+      stage,
+      counts: {
+        users: users.length,
+        predictions: augmented.length,
+        filledPredictions,
+        readyUsers,
+        resolved,
+        pending: augmented.length - resolved,
+        resolvedTrue,
+        resolvedFalse,
+      },
+      participants,
+      predictions: augmented,
+      scores: enrichedScores,
+      voting: null,
+    });
+  });
+
   // SPA fallback (Express v5 doesn't support "*" here). Exclude /api/*.
   app.get(/^(?!\/api\/).*/, (_req, res) => {
     res.sendFile(path.join(__dirname, "public", "index.html"));
