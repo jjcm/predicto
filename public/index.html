@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>bbgg 2026 — Predictions Board</title>
-    <meta name="description" content="bbgg 2026 predictions board and live standings." />
-    <meta property="og:title" content="bbgg 2026 — Predictions Board" />
-    <meta property="og:description" content="bbgg 2026 predictions board and live standings." />
+    <title>bbgg — 2026 Predictions</title>
+    <meta name="description" content="bbgg 2026 predictions board, odds splits, and live standings." />
+    <meta property="og:title" content="bbgg — 2026 Predictions" />
+    <meta property="og:description" content="bbgg 2026 predictions board, odds splits, and live standings." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
@@ -19,9 +19,8 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="topbar-left">
-          <a class="brand" href="#board" aria-label="bbgg 2026 Home">
+          <a class="brand" href="#board" aria-label="bbgg Home">
             <span class="brand-word">bbgg</span>
-            <span class="brand-year">2026</span>
           </a>
           <div id="stageBadge" class="stage-badge" aria-live="polite">
             <span class="stage-dot"></span>
@@ -29,94 +28,101 @@
           </div>
         </div>
 
-        <nav class="main-nav" id="mainNav" aria-label="Primary">
-          <a class="nav-link" data-nav="board" href="#board">Board</a>
-          <a class="nav-link" data-nav="my-calls" href="#my-calls" style="display:none;">My Calls</a>
-          <a class="nav-link" data-nav="vote" href="#vote" style="display:none;">
-            Vote <span id="navVoteBadge" class="nav-badge" style="display:none;"></span>
-          </a>
-          <a class="nav-link" data-nav="admin" href="#admin" style="display:none;">Admin</a>
-          <a class="nav-link" data-nav="resolve" href="#resolve" style="display:none;">Resolve</a>
-        </nav>
+        <div class="topbar-actions">
+          <nav class="main-nav" id="mainNav" aria-label="Primary">
+            <a class="nav-link" data-nav="board" href="#board">Board</a>
+            <a class="nav-link" data-nav="my-calls" href="#my-calls" style="display:none;">My Calls</a>
+            <a class="nav-link" data-nav="vote" href="#vote" style="display:none;">
+              Vote <span id="navVoteBadge" class="nav-badge" style="display:none;"></span>
+            </a>
+            <a class="nav-link" data-nav="admin" href="#admin" style="display:none;">Admin</a>
+            <a class="nav-link" data-nav="resolve" href="#resolve" style="display:none;">Resolve</a>
+          </nav>
 
-        <div class="topbar-right">
-          <a id="navLoginBtn" class="btn btn-outline btn-sm" href="#login" style="display:none;">Sign in</a>
-          <a id="navSignupBtn" class="btn btn-primary btn-sm" href="#signup" style="display:none;">Join</a>
-          <div id="whoPill" class="user-pill" style="display:none;"></div>
-          <button id="logoutBtn" class="btn btn-ghost btn-sm" style="display:none;" type="button">Log out</button>
+          <div class="topbar-right">
+            <a id="navLoginBtn" class="btn btn-mauve btn-sm" href="#login" style="display:none;">Sign in</a>
+            <a id="navSignupBtn" class="btn btn-outline btn-sm" href="#signup" style="display:none;">Join</a>
+            <div id="whoPill" class="user-pill" style="display:none;"></div>
+            <button id="logoutBtn" class="btn btn-ghost btn-sm" style="display:none;" type="button">Log out</button>
+          </div>
         </div>
       </div>
     </header>
 
-    <main class="container">
-      <!-- HERO / BOARD VIEW (Default landing view for all users) -->
-      <section id="viewBoard" style="display:none;">
-        <div class="hero">
-          <div class="hero-top">
-            <div class="hero-copy">
-              <h1 class="hero-title">2026 Predictions</h1>
-              <p id="heroSubtitle" class="hero-subtitle">Loading the 2026 board…</p>
+    <!-- HERO / BOARD VIEW (Default landing view for all users) -->
+    <section id="viewBoard" style="display:none;">
+      <div class="hero-banner">
+        <div class="hero-banner-inner">
+          <div class="hero-heading-block">
+            <div class="hero-year-row">
+              <span class="hero-year">2026</span>
+              <span class="hero-year-rule" aria-hidden="true"></span>
             </div>
-            <div id="heroActions" class="hero-actions"></div>
+            <h1 class="hero-title">Predictions</h1>
+            <p id="heroSubtitle" class="hero-subtitle sr-only">Loading the 2026 board…</p>
           </div>
 
-          <div id="statsStrip" class="stats-strip" aria-label="Predictions summary"></div>
+          <div class="hero-right">
+            <div id="statsStrip" class="stats-strip" aria-label="Predictions summary"></div>
+            <div id="heroActions" class="hero-actions"></div>
+          </div>
         </div>
+      </div>
 
+      <div class="container board-container">
         <div class="board-layout">
-          <!-- Main column: predictions feed (or Stage 1 roster) -->
+          <!-- Left main column: single-row filter bar + 2-col prediction cards grid -->
           <div class="board-main">
-            <div class="section-bar">
-              <div class="section-bar-left">
-                <h2 id="boardFeedTitle" class="section-title">Predictions</h2>
-                <span id="boardCountNote" class="count-note"></span>
-              </div>
-              <div id="boardSortWrap" class="sort-wrap" style="display:none;">
-                <label class="sr-only" for="boardSort">Sort predictions</label>
-                <select id="boardSort" class="select-sm">
-                  <option value="predictor">Sort: By Predictor</option>
-                  <option value="contested">Sort: Most Contested</option>
-                  <option value="upside">Sort: Biggest Author Upside</option>
-                  <option value="consensus">Sort: Strongest Consensus</option>
-                </select>
-              </div>
-            </div>
+            <div id="boardFilters" class="filters-bar" style="display:none;">
+              <div id="statusFilterGroup" class="segmented" role="group" aria-label="Filter by status"></div>
 
-            <div id="boardFilters" class="filters-panel" style="display:none;">
-              <div class="filters-row">
-                <div id="statusFilterGroup" class="segmented" role="group" aria-label="Filter by status"></div>
+              <div class="filter-divider" aria-hidden="true"></div>
+
+              <div class="predictor-filter-wrap">
+                <span class="filter-label">Predictor</span>
+                <div id="predictorChips" class="predictor-chips" role="group" aria-label="Filter by predictor"></div>
+              </div>
+
+              <div class="filters-bar-right">
                 <div class="search-box">
-                  <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                    <path
-                      d="M14.2 14.2L17.5 17.5M16 9.25a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 0 1 13.5 0Z"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                    />
-                  </svg>
+                  <span class="icon icon-search search-icon" aria-hidden="true"></span>
                   <input
                     id="boardSearch"
                     type="search"
-                    placeholder="Search calls or predictors…"
+                    placeholder="Search calls…"
                     aria-label="Search predictions"
                   />
                 </div>
+                <div id="boardSortWrap" class="sort-wrap" style="display:none;">
+                  <label class="sr-only" for="boardSort">Sort predictions</label>
+                  <select id="boardSort" class="select-sm" title="Sort predictions">
+                    <option value="predictor">By Predictor</option>
+                    <option value="contested">Most Contested</option>
+                    <option value="upside">Biggest Upside</option>
+                    <option value="consensus">Strongest Consensus</option>
+                  </select>
+                </div>
               </div>
-              <div id="predictorChips" class="predictor-chips" role="group" aria-label="Filter by predictor"></div>
             </div>
 
-            <div id="boardFeed" class="predictions-feed"></div>
+            <div id="stage1Bar" class="section-bar" style="display:none;">
+              <h2 id="boardFeedTitle" class="section-title">2026 Predictor Roster</h2>
+              <span id="boardCountNote" class="count-note"></span>
+            </div>
+
+            <div id="boardFeed" class="predictions-grid"></div>
           </div>
 
-          <!-- Right sidebar: Standings + Spotlights -->
+          <!-- Right sidebar: Standings + Most Contested -->
           <aside class="board-sidebar" id="boardSidebar">
             <div id="sidebarStandings" class="card standings-card"></div>
             <div id="sidebarSpotlight" class="card spotlight-card" style="display:none;"></div>
-            <div id="sidebarLongshot" class="card spotlight-card" style="display:none;"></div>
           </aside>
         </div>
-      </section>
+      </div>
+    </section>
 
+    <main class="container subview-container" id="subviewMain">
       <!-- LOGIN VIEW -->
       <section id="viewAuth" style="display:none;">
         <div class="auth-shell">
@@ -138,7 +144,7 @@
                 <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password" />
               </div>
               <div class="auth-actions">
-                <button id="loginBtn" class="btn btn-primary" type="button">Sign in</button>
+                <button id="loginBtn" class="btn btn-mauve" type="button">Sign in</button>
                 <a id="authToSignupLink" class="btn btn-outline" href="#signup">Create account</a>
               </div>
               <div id="loginMsg" class="msg" role="status"></div>
@@ -171,7 +177,7 @@
                 <input id="suPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" />
               </div>
               <div class="auth-actions">
-                <button id="signupBtn" class="btn btn-primary" type="button">Create account</button>
+                <button id="signupBtn" class="btn btn-mauve" type="button">Create account</button>
                 <a class="btn btn-outline" href="#login">Back to sign in</a>
               </div>
               <div id="signupMsg" class="msg" role="status"></div>
@@ -185,8 +191,8 @@
         <div class="page-head">
           <div>
             <a class="back-link" href="#board">&larr; 2026 Board</a>
-            <h1 class="hero-title">Your 2026 Calls</h1>
-            <p class="hero-subtitle">Draft your 3 predictions. They stay private until predictions are locked.</p>
+            <h1 class="page-title">Your 2026 Calls</h1>
+            <p class="page-subtitle">Draft your 3 predictions. They stay private until predictions are locked.</p>
           </div>
           <div class="page-head-right">
             <span id="stage1FilledPill" class="status-pill status-pending">0 / 3 filled</span>
@@ -234,7 +240,7 @@
               </div>
 
               <div class="composer-footer">
-                <button id="savePredBtn" class="btn btn-primary" type="button">Save Predictions</button>
+                <button id="savePredBtn" class="btn btn-mauve" type="button">Save Predictions</button>
                 <div id="predMsg" class="msg" role="status"></div>
               </div>
             </div>
@@ -262,8 +268,8 @@
         <div class="page-head">
           <div>
             <a class="back-link" href="#board">&larr; 2026 Board</a>
-            <h1 class="hero-title">Cast Your Votes</h1>
-            <p class="hero-subtitle">Call TRUE or FALSE on every other predictor’s 2026 calls. Your own calls count as TRUE automatically.</p>
+            <h1 class="page-title">Cast Your Votes</h1>
+            <p class="page-subtitle">Call TRUE or FALSE on every other predictor’s 2026 calls. Your own calls count as TRUE automatically.</p>
           </div>
           <div class="page-head-right">
             <div id="voteProgressPill" class="progress-badge">0% · 0/0</div>
@@ -302,8 +308,8 @@
         <div class="page-head">
           <div>
             <a class="back-link" href="#board">&larr; 2026 Board</a>
-            <h1 class="hero-title">Admin Dashboard</h1>
-            <p class="hero-subtitle">Manage stage transitions and verify participant completion.</p>
+            <h1 class="page-title">Admin Dashboard</h1>
+            <p class="page-subtitle">Manage stage transitions and verify participant completion.</p>
           </div>
           <div class="page-head-right">
             <div class="kpi-row">
@@ -352,7 +358,7 @@
                   <strong>Lock Predictions &rarr; Stage 2</strong>
                   <p>Requires every predictor to have 3/3 filled calls. Closes new signups.</p>
                 </div>
-                <button id="lockPredBtn" class="btn btn-primary" type="button">Lock predictions &rarr; Stage 2</button>
+                <button id="lockPredBtn" class="btn btn-mauve" type="button">Lock predictions &rarr; Stage 2</button>
               </div>
 
               <div class="action-tile">
@@ -360,7 +366,7 @@
                   <strong>Lock Voting &rarr; Stage 3</strong>
                   <p>Requires 100% voting completion across all predictors. Opens resolution.</p>
                 </div>
-                <button id="lockVotesBtn" class="btn btn-primary" type="button">Lock voting &rarr; Stage 3</button>
+                <button id="lockVotesBtn" class="btn btn-mauve" type="button">Lock voting &rarr; Stage 3</button>
               </div>
 
               <div class="action-tile">
@@ -443,9 +449,12 @@
 
           <aside class="card leaderboard">
             <div class="lb-head">
-              <div>
-                <h2 class="card-title-serif">Standings</h2>
-                <p class="card-sub">Live resolution scoreboard</p>
+              <div class="standings-hd-left">
+                <span class="icon icon-trophy icon-lavender" aria-hidden="true"></span>
+                <div>
+                  <h2 class="card-title-serif">Standings</h2>
+                  <p class="card-sub">Live resolution scoreboard</p>
+                </div>
               </div>
               <span class="live-tag"><span class="live-dot"></span>Live</span>
             </div>
@@ -468,7 +477,7 @@
             <div class="card-bd">
               <p class="aside-note">This page is restricted or not active in the current stage.</p>
               <div class="auth-actions">
-                <a class="btn btn-primary" href="#board">Back to 2026 Board</a>
+                <a class="btn btn-mauve" href="#board">Back to 2026 Board</a>
                 <a class="btn btn-outline" href="#login">Sign in</a>
               </div>
             </div>

@@ -1,14 +1,14 @@
 const $ = (id) => document.getElementById(id);
 
 const AVATAR_PALETTE = [
-  "#1e523a", // deep forest
-  "#c85a3a", // terracotta
-  "#2b5b84", // slate navy
-  "#7a4988", // editorial plum
-  "#9a6b1d", // warm ochre
-  "#1f6f78", // deep teal
-  "#8c3b4a", // burgundy
-  "#526b3d", // olive
+  "#2d8be0", // sky blue
+  "#8b76f5", // violet
+  "#d478a8", // rose pink
+  "#28b8a0", // mint teal
+  "#4f8df5", // cobalt
+  "#9a6ef0", // lavender
+  "#3c9fd6", // cerulean
+  "#c96e94", // mauve rose
 ];
 
 async function api(path, { method = "GET", body } = {}) {
@@ -72,6 +72,10 @@ function avatarHtml(username, size = "sm") {
   return `<span class="avatar avatar-${size}" style="background:${color};" aria-hidden="true">${initials}</span>`;
 }
 
+function iconHtml(name, extraClass = "") {
+  return `<span class="icon icon-${name}${extraClass ? " " + extraClass : ""}" aria-hidden="true"></span>`;
+}
+
 function computePayouts(trueCount, falseCount) {
   const t = Number(trueCount) || 0;
   const f = Number(falseCount) || 0;
@@ -85,7 +89,7 @@ function computePayouts(trueCount, falseCount) {
       falseVoter: 0,
       truePct: total ? Math.round((t / total) * 100) : 0,
       falsePct: total ? Math.round((f / total) * 100) : 0,
-      closeness: 1, // 0 = exact 50/50
+      closeness: 1,
     };
   }
   const trueVoter = f / t;
@@ -152,6 +156,8 @@ function show(id) {
     const el = $(x);
     if (el) el.style.display = x === id ? "" : "none";
   }
+  const subMain = $("subviewMain");
+  if (subMain) subMain.style.display = id === "viewBoard" ? "none" : "";
 }
 
 function setMsg(el, text, kind) {
@@ -171,8 +177,8 @@ let state = {
   },
   expandedVoters: new Set(),
   predictions: [],
-  myVotes: new Map(), // prediction_id -> 0/1
-  voteFilter: "all", // all | unvoted | true | false
+  myVotes: new Map(),
+  voteFilter: "all",
   resolve: {
     list: [],
     idx: 0,
@@ -200,9 +206,12 @@ function updateStageBadge(stage, boardCounts) {
     } else if (boardCounts && boardCounts.predictions > 0 && boardCounts.pending === 0) {
       label = "Stage 3 · Final Scoreboard";
       isLive = true;
-    } else {
+    } else if (boardCounts) {
       label = "Stage 3 · Awaiting Resolution";
       isLive = false;
+    } else {
+      label = "Stage 3 · Scoreboard";
+      isLive = true;
     }
   }
   text.textContent = label;
@@ -218,7 +227,7 @@ function updateChrome(activeNav) {
 
   if (me.authenticated) {
     whoPill.style.display = "";
-    whoPill.innerHTML = `${avatarHtml(me.username, "xs")}<span>${escapeHtml(me.username)}</span>${
+    whoPill.innerHTML = `${avatarHtml(me.username, "xxs")}<span>${escapeHtml(me.username)}</span>${
       me.isAdmin ? `<span class="admin-tag">Admin</span>` : ""
     }`;
     logoutBtn.style.display = "";
@@ -231,7 +240,6 @@ function updateChrome(activeNav) {
     signupBtn.style.display = me.stage === 1 ? "" : "none";
   }
 
-  // Contextual nav links
   const navMyCalls = document.querySelector('[data-nav="my-calls"]');
   const navVote = document.querySelector('[data-nav="vote"]');
   const navAdmin = document.querySelector('[data-nav="admin"]');
@@ -260,6 +268,13 @@ async function refreshMe() {
 function route() {
   const raw = (location.hash || "").replace(/^#\/?/, "").trim();
   return raw || "board";
+}
+
+function defaultAuthedHash() {
+  if (!state.me) return "#board";
+  if (state.me.stage === 1) return "#my-calls";
+  if (state.me.stage === 2) return "#vote";
+  return "#board";
 }
 
 async function render() {
@@ -343,31 +358,14 @@ async function render() {
     return;
   }
 
-  // Default: 2026 Predictions Board (#board or #)
   updateChrome("board");
   show("viewBoard");
   await renderBoard();
 }
 
-function defaultAuthedHash() {
-  if (!state.me) return "#board";
-  if (state.me.stage === 1) return "#my-calls";
-  if (state.me.stage === 2) return "#vote";
-  return "#board";
-}
-
 // ============================================================
 // BOARD VIEW (Hero / Default Landing View)
 // ============================================================
-const ICONS = {
-  lock: `<svg viewBox="0 0 20 20" fill="none"><rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`,
-  users: `<svg viewBox="0 0 20 20" fill="none"><circle cx="7.5" cy="7" r="2.75" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 16c.5-2.6 2.5-4 5-4s4.5 1.4 5 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="13.8" cy="7.5" r="2" stroke="currentColor" stroke-width="1.5"/><path d="M13.5 12.2c1.8.3 3.2 1.4 3.8 3.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  check: `<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 10.2 9 12.4l4.4-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  flame: `<svg viewBox="0 0 20 20" fill="none"><path d="M10.4 2.5c.6 2.6-1.4 4.1-1.4 6.1 0 1 .7 1.8 1.6 1.8 1.2 0 2-1.1 2-2.6 1.8 1.3 2.9 3.2 2.9 5.3a5.5 5.5 0 1 1-11 0c0-3 2-5.4 3.6-7.2.7-.8 1.5-1.9 2.3-3.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
-  trophy: `<svg viewBox="0 0 20 20" fill="none"><path d="M6 3.5h8v4.2a4 4 0 0 1-8 0V3.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M6 5H3.8a1.3 1.3 0 0 0-1.3 1.3v.4A3.3 3.3 0 0 0 5.8 10H6M14 5h2.2a1.3 1.3 0 0 1 1.3 1.3v.4A3.3 3.3 0 0 1 14.2 10H14M10 11.7V15M7 16.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-  bolt: `<svg viewBox="0 0 20 20" fill="none"><path d="M11.2 2.5 4.8 11h4.6l-.6 6.5 6.4-8.5h-4.6l.6-6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
-};
-
 async function renderBoard() {
   try {
     state.board = await api("/api/board");
@@ -395,36 +393,36 @@ function renderBoardHero(b) {
     if (b.counts.predictions === 0) {
       subtitle.textContent = "No 2026 predictions recorded yet.";
     } else if (b.counts.resolved === 0) {
-      subtitle.textContent = `${b.counts.predictions} calls locked across ${b.counts.users} predictors — all outcomes still pending resolution.`;
+      subtitle.textContent = `${b.counts.predictions} calls locked across ${b.counts.users} predictors — awaiting resolution.`;
     } else if (b.counts.pending === 0) {
-      subtitle.textContent = `All ${b.counts.predictions} calls resolved (${b.counts.resolvedTrue} TRUE, ${b.counts.resolvedFalse} FALSE). Final 2026 standings are in.`;
+      subtitle.textContent = `All ${b.counts.predictions} calls resolved (${b.counts.resolvedTrue} TRUE, ${b.counts.resolvedFalse} FALSE).`;
     } else {
-      subtitle.textContent = `${b.counts.resolved} of ${b.counts.predictions} calls resolved — ${b.counts.pending} still on the line.`;
+      subtitle.textContent = `${b.counts.resolved} of ${b.counts.predictions} calls resolved.`;
     }
 
     if (me.authenticated && me.isAdmin) {
-      actions.innerHTML = `<a class="btn btn-primary" href="#resolve">Open Resolution Mode</a><a class="btn btn-outline" href="#admin">Admin</a>`;
+      actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#resolve">Open Resolution Mode</a><a class="btn btn-outline btn-sm" href="#admin">Admin</a>`;
     } else {
       actions.innerHTML = "";
     }
   } else if (b.stage === 2) {
     const pct = b.voting?.totalRequired ? fmtPct(b.voting.totalCompleted / b.voting.totalRequired) : "0%";
-    subtitle.textContent = `${b.counts.predictions} calls are locked. Voting is ${pct} complete (${b.voting?.completeUsers || 0}/${b.counts.users} predictors done).`;
+    subtitle.textContent = `${b.counts.predictions} calls locked. Voting is ${pct} complete.`;
     if (me.authenticated) {
-      actions.innerHTML = `<a class="btn btn-primary" href="#vote">Cast Your Votes</a>${
-        me.isAdmin ? `<a class="btn btn-outline" href="#admin">Admin</a>` : ""
+      actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#vote">Cast Your Votes</a>${
+        me.isAdmin ? `<a class="btn btn-outline btn-sm" href="#admin">Admin</a>` : ""
       }`;
     } else {
-      actions.innerHTML = `<a class="btn btn-primary" href="#login">Sign in to Vote</a>`;
+      actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#login">Sign in to Vote</a>`;
     }
   } else {
-    subtitle.textContent = `${b.counts.filledPredictions} of ${b.counts.predictions} calls drafted across ${b.counts.users} predictors. Calls unlock once everyone is in.`;
+    subtitle.textContent = `${b.counts.filledPredictions} of ${b.counts.predictions} calls drafted.`;
     if (me.authenticated) {
-      actions.innerHTML = `<a class="btn btn-primary" href="#my-calls">Edit My 3 Calls</a>${
-        me.isAdmin ? `<a class="btn btn-outline" href="#admin">Admin</a>` : ""
+      actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#my-calls">Edit My 3 Calls</a>${
+        me.isAdmin ? `<a class="btn btn-outline btn-sm" href="#admin">Admin</a>` : ""
       }`;
     } else {
-      actions.innerHTML = `<a class="btn btn-primary" href="#signup">Join &amp; Make 3 Calls</a><a class="btn btn-outline" href="#login">Sign in</a>`;
+      actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#signup">Join &amp; Make 3 Calls</a>`;
     }
   }
 }
@@ -438,57 +436,47 @@ function getMostContested(predictions) {
   return candidates[0];
 }
 
-function getBoldestLongshot(predictions) {
-  const candidates = (predictions || [])
-    .map((p) => ({ p, pay: computePayouts(p.trueCount, p.falseCount) }))
-    .filter((x) => !x.pay.unanimous && x.pay.total > 0 && x.p.falseCount > x.p.trueCount);
-  if (!candidates.length) return null;
-  candidates.sort((a, b) => b.pay.trueAuthor - a.pay.trueAuthor || a.p.id - b.p.id);
-  return candidates[0];
-}
-
 function renderBoardStats(b) {
   const strip = $("statsStrip");
   if (b.stage === 3) {
     const contested = getMostContested(b.predictions);
     const splitVal = contested
-      ? `${contested.pay.truePct}<span class="stat-denom"> / ${contested.pay.falsePct}</span>`
+      ? `${contested.p.trueCount}–${contested.p.falseCount} <span class="stat-denom">(${contested.pay.truePct}/${contested.pay.falsePct})</span>`
       : "—";
-    const splitSub = contested
-      ? `${contested.p.trueCount}T vs ${contested.p.falseCount}F · ${escapeHtml(contested.p.author)}`
-      : "No split votes yet";
+    const splitLabel = contested ? `Contested · ${escapeHtml(contested.p.author)}` : "Most Contested";
+
+    const resolvedLabel =
+      b.counts.resolved > 0
+        ? `${b.counts.resolvedTrue} TRUE · ${b.counts.resolvedFalse} FALSE`
+        : "Resolved / Pending";
 
     strip.innerHTML = `
       <div class="stat-cell">
-        <div class="stat-icon is-green">${ICONS.lock}</div>
+        <div class="stat-icon">${iconHtml("lock", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.predictions}</div>
           <div class="stat-label">Calls Locked</div>
-          <div class="stat-sub">3 per predictor</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon">${ICONS.users}</div>
+        <div class="stat-icon">${iconHtml("users", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.users}</div>
           <div class="stat-label">Predictors</div>
-          <div class="stat-sub">All votes locked</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon is-amber">${ICONS.check}</div>
+        <div class="stat-icon">${iconHtml("clock", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.resolved}<span class="stat-denom"> / ${b.counts.predictions}</span></div>
-          <div class="stat-label">Resolved</div>
-          <div class="stat-sub">${b.counts.pending} pending · ${b.counts.resolvedTrue}T / ${b.counts.resolvedFalse}F</div>
+          <div class="stat-label">${resolvedLabel}</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon is-rust">${ICONS.flame}</div>
+        <div class="stat-icon is-rose">${iconHtml("flame", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${splitVal}</div>
-          <div class="stat-label">Tightest Split</div>
-          <div class="stat-sub">${splitSub}</div>
+          <div class="stat-label">${splitLabel}</div>
         </div>
       </div>
     `;
@@ -496,70 +484,62 @@ function renderBoardStats(b) {
     const pct = b.voting?.totalRequired ? fmtPct(b.voting.totalCompleted / b.voting.totalRequired) : "0%";
     strip.innerHTML = `
       <div class="stat-cell">
-        <div class="stat-icon is-green">${ICONS.lock}</div>
+        <div class="stat-icon">${iconHtml("lock", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.predictions}</div>
           <div class="stat-label">Calls Locked</div>
-          <div class="stat-sub">Ready for votes</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon">${ICONS.users}</div>
+        <div class="stat-icon">${iconHtml("users", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.users}</div>
           <div class="stat-label">Predictors</div>
-          <div class="stat-sub">Signups closed</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon is-amber">${ICONS.check}</div>
+        <div class="stat-icon">${iconHtml("clock", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${pct}</div>
           <div class="stat-label">Votes Cast</div>
-          <div class="stat-sub">${b.voting?.totalCompleted || 0} of ${b.voting?.totalRequired || 0}</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon is-rust">${ICONS.trophy}</div>
+        <div class="stat-icon is-rose">${iconHtml("trophy", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.voting?.completeUsers || 0}<span class="stat-denom"> / ${b.counts.users}</span></div>
           <div class="stat-label">Ballots Done</div>
-          <div class="stat-sub">Needed to unlock Stage 3</div>
         </div>
       </div>
     `;
   } else {
     strip.innerHTML = `
       <div class="stat-cell">
-        <div class="stat-icon">${ICONS.users}</div>
+        <div class="stat-icon">${iconHtml("users", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.users}</div>
           <div class="stat-label">Predictors</div>
-          <div class="stat-sub">Open for signups</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon is-green">${ICONS.check}</div>
+        <div class="stat-icon">${iconHtml("lock", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.filledPredictions}<span class="stat-denom"> / ${b.counts.predictions}</span></div>
           <div class="stat-label">Calls Drafted</div>
-          <div class="stat-sub">Private until lock</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon is-amber">${ICONS.lock}</div>
+        <div class="stat-icon">${iconHtml("clock", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">${b.counts.readyUsers}<span class="stat-denom"> / ${b.counts.users}</span></div>
           <div class="stat-label">3/3 Ready</div>
-          <div class="stat-sub">Predictors complete</div>
         </div>
       </div>
       <div class="stat-cell">
-        <div class="stat-icon is-rust">${ICONS.flame}</div>
+        <div class="stat-icon is-rose">${iconHtml("flame", "icon-lg")}</div>
         <div class="stat-meta">
           <div class="stat-num">Stage 1</div>
-          <div class="stat-label">Current Phase</div>
-          <div class="stat-sub">Submissions open</div>
+          <div class="stat-label">Submissions Open</div>
         </div>
       </div>
     `;
@@ -569,31 +549,44 @@ function renderBoardStats(b) {
 function renderBoardControls(b) {
   const filtersEl = $("boardFilters");
   const sortWrap = $("boardSortWrap");
-  const feedTitle = $("boardFeedTitle");
+  const stage1Bar = $("stage1Bar");
 
   if (b.stage === 1) {
-    feedTitle.textContent = "2026 Predictor Roster";
     filtersEl.style.display = "none";
     sortWrap.style.display = "none";
+    stage1Bar.style.display = "";
     $("boardCountNote").textContent = `${b.counts.readyUsers}/${b.counts.users} ready`;
     return;
   }
 
-  feedTitle.textContent = "Predictions";
+  stage1Bar.style.display = "none";
   filtersEl.style.display = "";
   sortWrap.style.display = b.stage === 3 ? "" : "none";
   $("boardSort").value = state.boardFilters.sort;
 
-  // Status segmented buttons
   const statusGroup = $("statusFilterGroup");
   if (b.stage === 3) {
-    const btns = [
-      { id: "all", label: `All (${b.counts.predictions})` },
-      { id: "pending", label: `Pending (${b.counts.pending})` },
-      { id: "resolved", label: `Resolved (${b.counts.resolved})` },
-    ];
-    if (b.counts.resolvedTrue > 0) btns.push({ id: "true", label: `TRUE (${b.counts.resolvedTrue})` });
-    if (b.counts.resolvedFalse > 0) btns.push({ id: "false", label: `FALSE (${b.counts.resolvedFalse})` });
+    let btns;
+    if (b.counts.pending === 0 && b.counts.resolved > 0) {
+      btns = [
+        { id: "all", label: `All (${b.counts.predictions})` },
+        { id: "true", label: `TRUE (${b.counts.resolvedTrue})` },
+        { id: "false", label: `FALSE (${b.counts.resolvedFalse})` },
+      ];
+    } else if (b.counts.resolved === 0) {
+      btns = [
+        { id: "all", label: "All" },
+        { id: "pending", label: "Pending" },
+        { id: "resolved", label: "Resolved" },
+      ];
+    } else {
+      btns = [
+        { id: "all", label: "All" },
+        { id: "pending", label: `Pending (${b.counts.pending})` },
+        { id: "true", label: `TRUE (${b.counts.resolvedTrue})` },
+        { id: "false", label: `FALSE (${b.counts.resolvedFalse})` },
+      ];
+    }
 
     if (!btns.some((x) => x.id === state.boardFilters.status)) {
       state.boardFilters.status = "all";
@@ -619,23 +612,28 @@ function renderBoardControls(b) {
     statusGroup.style.display = "none";
   }
 
-  // Predictor chips
+  // Circular predictor avatar filter chips (matching Linen design)
   const chipsEl = $("predictorChips");
   const authors = b.participants.map((p) => p.username);
   if (state.boardFilters.author !== "all" && !authors.includes(state.boardFilters.author)) {
     state.boardFilters.author = "all";
   }
-  chipsEl.innerHTML = `
-    <button class="pchip pchip-all ${state.boardFilters.author === "all" ? "active" : ""}" data-author="all" type="button">All (${authors.length})</button>
-    ${authors
-      .map(
-        (u) =>
-          `<button class="pchip ${state.boardFilters.author === u ? "active" : ""}" data-author="${escapeHtml(
-            u
-          )}" type="button">${avatarHtml(u, "xs")}<span>${escapeHtml(u)}</span></button>`
-      )
-      .join("")}
-  `;
+  const hasAuthorFilter = state.boardFilters.author !== "all";
+  chipsEl.innerHTML =
+    authors
+      .map((u) => {
+        const isActive = state.boardFilters.author === u;
+        const dimCls = hasAuthorFilter && !isActive ? " is-dimmed" : "";
+        return `<button class="pchip-circle${isActive ? " active" : ""}${dimCls}" data-author="${escapeHtml(
+          u
+        )}" type="button" title="Filter by ${escapeHtml(u)}" aria-label="Filter by ${escapeHtml(u)}">${avatarHtml(
+          u,
+          "xs"
+        )}</button>`;
+      })
+      .join("") +
+    (hasAuthorFilter ? `<button class="pchip-reset" data-author="all" type="button">All</button>` : "");
+
   chipsEl.querySelectorAll("button[data-author]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.getAttribute("data-author");
@@ -714,67 +712,121 @@ function renderSplitBarHtml(trueCount, falseCount) {
         ${falseCount > 0 ? `<div class="split-false${falseFull}" style="width:${pay.falsePct}%"></div>` : ""}
       </div>
       <div class="split-labels">
-        <span class="split-label-true">${trueCount} TRUE (${pay.truePct}%)</span>
-        <span class="split-label-false">${falseCount} FALSE (${pay.falsePct}%)</span>
+        <span class="split-label-true">${trueCount} TRUE</span>
+        <span class="split-label-false">${falseCount} FALSE</span>
       </div>
     </div>
   `;
 }
 
-function renderVotersInlineHtml(p) {
+function renderVoterAvatarStripHtml(p, allowExpand = true) {
   const trues = p.trueVoters || [];
   const falses = p.falseVoters || [];
-  const totalVoters = trues.length + falses.length;
-  if (!totalVoters) return "";
-
-  const expanded = state.expandedVoters.has(p.id);
-  const maxShown = expanded ? totalVoters : 6;
-
-  // Show TRUE voters (author first) then FALSE voters
   const ordered = [
     ...trues.map((name) => ({ name, vote: 1, isAuthor: name === p.author })),
     ...falses.map((name) => ({ name, vote: 0, isAuthor: false })),
   ];
-  const visible = ordered.slice(0, maxShown);
-  const hiddenCount = ordered.length - visible.length;
+  if (!ordered.length) return "";
 
-  const pills = visible
+  const expanded = allowExpand && state.expandedVoters.has(p.id);
+  const shown = ordered.slice(0, 4);
+  const overflow = ordered.length - shown.length;
+
+  const circles = shown
     .map(
       (v) =>
-        `<span class="voter-pill ${v.vote === 1 ? "is-true" : "is-false"}" title="${escapeHtml(v.name)} voted ${
+        `<span class="voter-avatar-ring ${v.vote === 1 ? "is-true" : "is-false"}" title="${escapeHtml(v.name)}: ${
           v.vote === 1 ? "TRUE" : "FALSE"
-        }${v.isAuthor ? " (author, 2x)" : ""}">${v.isAuthor ? `<span class="author-star" aria-label="Author">&#9733;</span>` : ""}${escapeHtml(
-          v.name
-        )}</span>`
+        }${v.isAuthor ? " (author)" : ""}">${avatarHtml(v.name, "xxs")}</span>`
     )
     .join("");
 
-  const toggleBtn =
-    hiddenCount > 0
-      ? `<button class="voters-toggle" data-toggle-voters="${p.id}" type="button">+${hiddenCount} more</button>`
-      : expanded && totalVoters > 6
-        ? `<button class="voters-toggle" data-toggle-voters="${p.id}" type="button">Show less</button>`
-        : "";
+  const overflowHtml = overflow > 0 ? `<span class="voter-more-circle">+${overflow}</span>` : "";
+
+  const detailHtml = expanded
+    ? `
+      <div class="voters-detail">
+        ${ordered
+          .map(
+            (v) =>
+              `<span class="voter-pill ${v.vote === 1 ? "is-true" : "is-false"}">${
+                v.isAuthor ? `<span class="author-star">&#9733;</span>` : ""
+              }${escapeHtml(v.name)}</span>`
+          )
+          .join("")}
+      </div>
+    `
+    : "";
+
+  if (!allowExpand) {
+    return `
+      <div class="voters-bar">
+        <div class="voter-avatars">
+          ${circles}
+          ${overflowHtml}
+          <span class="voters-count-note">${ordered.length} voters</span>
+        </div>
+      </div>
+    `;
+  }
 
   return `
-    <div class="voters-inline">
-      <span class="voters-kicker">Calls</span>
-      ${pills}
-      ${toggleBtn}
+    <div class="voters-bar">
+      <button class="voters-strip-btn" data-toggle-voters="${p.id}" type="button" title="Click to toggle voter names">
+        <span class="voter-avatars">${circles}${overflowHtml}</span>
+        <span class="voters-count-note">${ordered.length} voters · ${expanded ? "hide" : "details"}</span>
+      </button>
     </div>
+    ${detailHtml}
   `;
+}
+
+function renderStatusBadgeHtml(outcome) {
+  if (outcome === 1) {
+    return `<span class="status-pill status-true">${iconHtml("check", "icon-sm")}<span>TRUE</span></span>`;
+  }
+  if (outcome === 0) {
+    return `<span class="status-pill status-false">${iconHtml("cross", "icon-sm")}<span>FALSE</span></span>`;
+  }
+  return `<span class="status-pill status-pending">${iconHtml("shield", "icon-sm")}<span>Pending</span></span>`;
+}
+
+function renderPayoutPillHtml(p, pay) {
+  if (pay.unanimous || pay.total === 0) {
+    return `<span class="payout-pill is-unanimous" title="Unanimous vote — 0 points awarded">${iconHtml(
+      "coins",
+      "icon-sm"
+    )}<span>0 pts</span></span>`;
+  }
+  if (p.outcome === 1) {
+    return `<span class="payout-pill" title="TRUE voters awarded +${fmtPoints(pay.trueVoter)} pts (author +${fmtPoints(
+      pay.trueAuthor
+    )} pts)">${iconHtml("coins", "icon-sm icon-gold")}<span>+${fmtPoints(pay.trueVoter)} pts</span></span>`;
+  }
+  if (p.outcome === 0) {
+    return `<span class="payout-pill" title="FALSE voters awarded +${fmtPoints(pay.falseVoter)} pts">${iconHtml(
+      "coins",
+      "icon-sm icon-gold"
+    )}<span>+${fmtPoints(pay.falseVoter)} pts</span></span>`;
+  }
+  return `<span class="payout-pill" title="If TRUE: +${fmtPoints(pay.trueVoter)} pts (author +${fmtPoints(
+    pay.trueAuthor
+  )} pts) · If FALSE: +${fmtPoints(pay.falseVoter)} pts">${iconHtml("coins", "icon-sm icon-gold")}<span>+${fmtPoints(
+    pay.trueAuthor
+  )} pts</span></span>`;
 }
 
 function renderBoardFeed(b) {
   const feed = $("boardFeed");
 
   if (b.stage === 1) {
+    feed.classList.add("is-single-col");
     if (!b.participants.length) {
       feed.innerHTML = `
         <div class="empty-state">
           <h3>No predictors yet</h3>
           <p>Be the first to join and draft your 3 predictions for 2026.</p>
-          <a class="btn btn-primary" href="#signup">Create account</a>
+          <a class="btn btn-mauve" href="#signup">Create account</a>
         </div>
       `;
       return;
@@ -806,11 +858,8 @@ function renderBoardFeed(b) {
     return;
   }
 
+  feed.classList.remove("is-single-col");
   const list = getFilteredPredictions(b);
-  $("boardCountNote").textContent =
-    list.length === b.predictions.length
-      ? `${list.length} calls`
-      : `${list.length} of ${b.predictions.length} calls`;
 
   if (!list.length) {
     feed.innerHTML = `
@@ -836,17 +885,18 @@ function renderBoardFeed(b) {
     feed.innerHTML = list
       .map(
         (p) => `
-        <article class="pred-card is-no-side" id="pred-card-${p.id}">
-          <div class="pred-main">
+        <article class="pred-card" id="pred-card-${p.id}">
+          <div class="pred-top">
             <div class="pred-header">
               ${avatarHtml(p.author, "md")}
               <div class="pred-author-meta">
                 <span class="pred-author-name">${escapeHtml(p.author)}</span>
-                <span class="pred-slot-tag">Call #${p.slot} · Locked for voting</span>
+                <span class="pred-slot-tag">#${p.slot} · Locked for voting</span>
               </div>
             </div>
-            <p class="pred-quote">${escapeHtml(p.text || "")}</p>
+            <span class="status-pill status-pending">${iconHtml("shield", "icon-sm")}<span>Voting</span></span>
           </div>
+          <p class="pred-quote">${escapeHtml(p.text || "")}</p>
         </article>
       `
       )
@@ -854,74 +904,28 @@ function renderBoardFeed(b) {
     return;
   }
 
-  // Stage 3 rich prediction cards
+  // Stage 3 — 2-column dark cards matching Linen spec
   feed.innerHTML = list
     .map((p) => {
       const pay = computePayouts(p.trueCount, p.falseCount);
-      const outcomeCls = p.outcome === 1 ? " outcome-true" : p.outcome === 0 ? " outcome-false" : "";
-
-      let statusHtml = "";
-      if (p.outcome === 1) {
-        statusHtml = `<span class="status-pill status-true">&#10003; Resolved TRUE</span><span class="status-caption">Prediction hit</span>`;
-      } else if (p.outcome === 0) {
-        statusHtml = `<span class="status-pill status-false">&#10005; Resolved FALSE</span><span class="status-caption">Prediction missed</span>`;
-      } else {
-        statusHtml = `<span class="status-pill status-pending">Pending</span><span class="status-caption">Awaiting resolution</span>`;
-      }
-
-      let payoutHtml = "";
-      if (pay.unanimous || pay.total === 0) {
-        payoutHtml = `
-          <div class="payout-box is-unanimous">
-            <div class="payout-val">0 pts</div>
-            <div class="payout-label">Unanimous</div>
-            <div class="payout-sub">No points awarded</div>
-          </div>
-        `;
-      } else if (p.outcome === 1) {
-        payoutHtml = `
-          <div class="payout-box">
-            <div class="payout-val">+${fmtPoints(pay.trueVoter)} pts</div>
-            <div class="payout-label">Awarded (TRUE)</div>
-            <div class="payout-sub">Author: +${fmtPoints(pay.trueAuthor)} pts</div>
-          </div>
-        `;
-      } else if (p.outcome === 0) {
-        payoutHtml = `
-          <div class="payout-box">
-            <div class="payout-val">+${fmtPoints(pay.falseVoter)} pts</div>
-            <div class="payout-label">Awarded (FALSE)</div>
-            <div class="payout-sub">Correct skeptics paid</div>
-          </div>
-        `;
-      } else {
-        payoutHtml = `
-          <div class="payout-box">
-            <div class="payout-val">+${fmtPoints(pay.trueAuthor)} pts</div>
-            <div class="payout-label">Author Upside</div>
-            <div class="payout-sub">T: +${fmtPoints(pay.trueVoter)} · F: +${fmtPoints(pay.falseVoter)}</div>
-          </div>
-        `;
-      }
-
       return `
-        <article class="pred-card${outcomeCls}" id="pred-card-${p.id}">
-          <div class="pred-main">
+        <article class="pred-card" id="pred-card-${p.id}">
+          <div class="pred-top">
             <div class="pred-header">
               ${avatarHtml(p.author, "md")}
               <div class="pred-author-meta">
                 <span class="pred-author-name">${escapeHtml(p.author)}</span>
-                <span class="pred-slot-tag">Call #${p.slot}</span>
+                <span class="pred-slot-tag">#${p.slot}</span>
               </div>
             </div>
-            <p class="pred-quote">${escapeHtml(p.text || "")}</p>
+            ${renderStatusBadgeHtml(p.outcome)}
+          </div>
+          <p class="pred-quote">${escapeHtml(p.text || "")}</p>
+          <div class="pred-odds-row">
             ${renderSplitBarHtml(p.trueCount, p.falseCount)}
-            ${renderVotersInlineHtml(p)}
+            ${renderPayoutPillHtml(p, pay)}
           </div>
-          <div class="pred-side">
-            ${payoutHtml}
-            <div class="status-box">${statusHtml}</div>
-          </div>
+          ${renderVoterAvatarStripHtml(p, true)}
         </article>
       `;
     })
@@ -955,29 +959,29 @@ function jumpToPredictionCard(predId) {
 function renderBoardSidebar(b) {
   const standingsEl = $("sidebarStandings");
   const spotlightEl = $("sidebarSpotlight");
-  const longshotEl = $("sidebarLongshot");
 
   if (b.stage === 3) {
     const scores = b.scores || [];
+    const liveLabel = b.counts.pending === 0 && b.counts.predictions > 0 ? "Final" : "Live";
     const footText =
       b.counts.resolved === 0
         ? "Zero resolved — everything still on the line"
         : b.counts.pending === 0
-          ? `Final standings · All ${b.counts.predictions} calls resolved`
+          ? `Final standings · ${b.counts.resolvedTrue} TRUE / ${b.counts.resolvedFalse} FALSE`
           : `${b.counts.resolved} of ${b.counts.predictions} calls resolved`;
 
     standingsEl.innerHTML = `
       <div class="standings-hd">
         <div class="standings-hd-left">
-          ${ICONS.trophy}
+          ${iconHtml("trophy", "icon-md icon-lavender")}
           <h2 class="card-title-serif">Standings</h2>
         </div>
-        <span class="live-tag"><span class="live-dot"></span>Live</span>
+        <span class="live-tag"><span class="live-dot"></span>${liveLabel}</span>
       </div>
       <div class="standings-table-head">
         <span>#</span>
-        <span>Predictor</span>
-        <span class="right">Points</span>
+        <span>Player</span>
+        <span class="right">Score</span>
         <span class="right">Hits</span>
       </div>
       <div class="standings-rows">
@@ -986,19 +990,22 @@ function renderBoardSidebar(b) {
             ? scores
                 .map((row, idx) => {
                   const rank = idx + 1;
-                  const rankCls = rank <= 3 && row.points > 0 ? ` rank-${rank}` : rank === 1 ? " rank-1" : "";
+                  const isLeader = rank === 1;
                   const activeCls = state.boardFilters.author === row.username ? " is-active" : "";
+                  const rankCell = isLeader
+                    ? `<span class="rank-num">${iconHtml("crown", "icon-sm icon-rose")}</span>`
+                    : `<span class="rank-num">${rank}</span>`;
                   return `
-                    <button class="standings-row${activeCls}" data-standings-author="${escapeHtml(
+                    <button class="standings-row${isLeader ? " is-leader" : ""}${activeCls}" data-standings-author="${escapeHtml(
                     row.username
                   )}" type="button" title="Filter predictions by ${escapeHtml(row.username)}">
-                      <span class="rank-badge${rankCls}">${rank}</span>
+                      ${rankCell}
                       <span class="standings-player">
                         ${avatarHtml(row.username, "xs")}
                         <span class="standings-name">${escapeHtml(row.username)}</span>
                       </span>
                       <span class="standings-pts">${fmtPoints(row.points)}</span>
-                      <span class="standings-calls">${row.callsHit}/${row.callsTotal}</span>
+                      <span class="standings-calls">${row.callsHit} / ${row.callsTotal}</span>
                     </button>
                   `;
                 })
@@ -1024,21 +1031,15 @@ function renderBoardSidebar(b) {
       spotlightEl.style.display = "";
       spotlightEl.innerHTML = `
         <div class="spotlight-hd">
-          <div class="spotlight-title">${ICONS.flame}<span>Most Contested</span></div>
-          <span class="spotlight-tag">${contested.pay.truePct}/${contested.pay.falsePct} split</span>
+          <div class="spotlight-title">${iconHtml("flame", "icon-md icon-rose")}<span>Most Contested</span></div>
+          <span class="split-badge">${iconHtml("crown", "icon-sm icon-rose")}<span>${contested.pay.truePct}/${contested.pay.falsePct} Split</span></span>
         </div>
-        <div class="spotlight-bd" data-jump-pred="${contested.p.id}">
-          <div class="pred-header">
-            ${avatarHtml(contested.p.author, "sm")}
-            <div class="pred-author-meta">
-              <span class="pred-author-name">${escapeHtml(contested.p.author)}</span>
-              <span class="pred-slot-tag">Call #${contested.p.slot}</span>
-            </div>
-          </div>
+        <div class="spotlight-inner" data-jump-pred="${contested.p.id}">
           <p class="spotlight-quote">${escapeHtml(contested.p.text || "")}</p>
+          <div class="spotlight-sub">(${escapeHtml(contested.p.author)} · Call #${contested.p.slot})</div>
           ${renderSplitBarHtml(contested.p.trueCount, contested.p.falseCount)}
+          ${renderVoterAvatarStripHtml(contested.p, false)}
         </div>
-        <div class="spotlight-foot">Closest call on the board — click to highlight.</div>
       `;
       spotlightEl.querySelector("[data-jump-pred]").addEventListener("click", () => {
         jumpToPredictionCard(contested.p.id);
@@ -1046,53 +1047,24 @@ function renderBoardSidebar(b) {
     } else {
       spotlightEl.style.display = "none";
     }
-
-    const longshot = getBoldestLongshot(b.predictions);
-    if (longshot && (!contested || longshot.p.id !== contested.p.id)) {
-      longshotEl.style.display = "";
-      longshotEl.innerHTML = `
-        <div class="spotlight-hd">
-          <div class="spotlight-title">${ICONS.bolt}<span>Boldest Call</span></div>
-          <span class="spotlight-tag">+${fmtPoints(longshot.pay.trueAuthor)} pts</span>
-        </div>
-        <div class="spotlight-bd" data-jump-pred="${longshot.p.id}">
-          <div class="pred-header">
-            ${avatarHtml(longshot.p.author, "sm")}
-            <div class="pred-author-meta">
-              <span class="pred-author-name">${escapeHtml(longshot.p.author)}</span>
-              <span class="pred-slot-tag">Call #${longshot.p.slot} · 2&times; author upside</span>
-            </div>
-          </div>
-          <p class="spotlight-quote">${escapeHtml(longshot.p.text || "")}</p>
-          ${renderSplitBarHtml(longshot.p.trueCount, longshot.p.falseCount)}
-        </div>
-        <div class="spotlight-foot">Biggest contrarian payout if it lands TRUE.</div>
-      `;
-      longshotEl.querySelector("[data-jump-pred]").addEventListener("click", () => {
-        jumpToPredictionCard(longshot.p.id);
-      });
-    } else {
-      longshotEl.style.display = "none";
-    }
     return;
   }
 
   spotlightEl.style.display = "none";
-  longshotEl.style.display = "none";
 
   if (b.stage === 2) {
     const rows = b.voting?.byUser || [];
     standingsEl.innerHTML = `
       <div class="standings-hd">
         <div class="standings-hd-left">
-          ${ICONS.check}
+          ${iconHtml("trophy", "icon-md icon-lavender")}
           <h2 class="card-title-serif">Voting Status</h2>
         </div>
         <span class="live-tag"><span class="live-dot"></span>Open</span>
       </div>
       <div class="standings-table-head">
         <span>#</span>
-        <span>Predictor</span>
+        <span>Player</span>
         <span class="right">Done</span>
         <span class="right">%</span>
       </div>
@@ -1103,7 +1075,7 @@ function renderBoardSidebar(b) {
             const activeCls = state.boardFilters.author === r.username ? " is-active" : "";
             return `
               <button class="standings-row${activeCls}" data-standings-author="${escapeHtml(r.username)}" type="button">
-                <span class="rank-badge ${pct >= 1 ? "rank-1" : ""}">${idx + 1}</span>
+                <span class="rank-num">${idx + 1}</span>
                 <span class="standings-player">
                   ${avatarHtml(r.username, "xs")}
                   <span class="standings-name">${escapeHtml(r.username)}</span>
@@ -1129,11 +1101,10 @@ function renderBoardSidebar(b) {
     return;
   }
 
-  // Stage 1 sidebar
   standingsEl.innerHTML = `
     <div class="standings-hd">
       <div class="standings-hd-left">
-        ${ICONS.lock}
+        ${iconHtml("lock", "icon-md icon-lavender")}
         <h2 class="card-title-serif">2026 Season</h2>
       </div>
       <span class="live-tag"><span class="live-dot"></span>Stage 1</span>
@@ -1142,10 +1113,8 @@ function renderBoardSidebar(b) {
       <p class="aside-note">
         Predictions stay sealed until everyone fills 3/3 calls and submissions lock.
       </p>
-      <div class="standings-foot" style="border-radius:10px;border:1px solid var(--border);">
-        ${b.counts.readyUsers} of ${b.counts.users} predictors ready
-      </div>
     </div>
+    <div class="standings-foot">${b.counts.readyUsers} of ${b.counts.users} predictors ready</div>
   `;
 }
 
@@ -1222,8 +1191,8 @@ async function renderStage1() {
       .map(
         (u) => `
         <div class="mini-roster-row">
-          <span class="standings-player">${avatarHtml(u.username, "xs")}<span>${escapeHtml(u.username)}</span></span>
-          <span class="status-pill ${u.filled === 3 ? "status-true" : "status-pending"}" style="padding:2px 8px;font-size:11px;">${u.filled}/3</span>
+          <span class="standings-player">${avatarHtml(u.username, "xxs")}<span>${escapeHtml(u.username)}</span></span>
+          <span class="status-pill ${u.filled === 3 ? "status-true" : "status-pending"}">${u.filled}/3</span>
         </div>
       `
       )
@@ -1288,7 +1257,6 @@ function paintStage2() {
     navBadge.textContent = fmtPct(pct);
   }
 
-  // Own locked calls drawer
   const ownBox = $("myLockedCallsBox");
   if (ownCalls.length) {
     ownBox.style.display = "";
@@ -1306,7 +1274,6 @@ function paintStage2() {
     ownBox.style.display = "none";
   }
 
-  // Apply vote filter
   let visible = voteables;
   if (state.voteFilter === "unvoted") {
     visible = voteables.filter((p) => !state.myVotes.has(voteKey(p.id)));
@@ -1341,7 +1308,7 @@ function paintStage2() {
     const el = document.createElement("article");
     el.className = `vote-card${current === 1 ? " is-voted-true" : current === 0 ? " is-voted-false" : ""}`;
     el.innerHTML = `
-      <div class="pred-main">
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
         <div class="pred-header">
           ${avatarHtml(p.username, "sm")}
           <div class="pred-author-meta">
@@ -1402,11 +1369,11 @@ async function renderAdmin() {
     ${s.predictionsByUser
       .map(
         (r) =>
-          `<tr><td><span class="standings-player">${avatarHtml(r.username, "xs")}<span>${escapeHtml(
+          `<tr><td><span class="standings-player">${avatarHtml(r.username, "xxs")}<span>${escapeHtml(
             r.username
           )}</span></span></td><td class="right"><span class="status-pill ${
             Number(r.filled) === 3 ? "status-true" : "status-pending"
-          }" style="padding:2px 9px;font-size:11.5px;">${r.filled}/3</span></td></tr>`
+          }">${r.filled}/3</span></td></tr>`
       )
       .join("")}
   `;
@@ -1421,11 +1388,11 @@ async function renderAdmin() {
       ${s.voteCompleteness
         .map((r) => {
           const pct = r.required === 0 ? 1 : r.completed / r.required;
-          return `<tr><td><span class="standings-player">${avatarHtml(r.username, "xs")}<span>${escapeHtml(
+          return `<tr><td><span class="standings-player">${avatarHtml(r.username, "xxs")}<span>${escapeHtml(
             r.username
           )}</span></span></td><td class="right"><span class="status-pill ${
             pct >= 1 ? "status-true" : "status-pending"
-          }" style="padding:2px 9px;font-size:11.5px;">${fmtPct(pct)} (${r.completed}/${r.required})</span></td></tr>`;
+          }">${fmtPct(pct)} (${r.completed}/${r.required})</span></td></tr>`;
         })
         .join("")}
     `;
@@ -1496,12 +1463,12 @@ async function refreshLeaderboard() {
   const scores = r.scores || [];
   scores.forEach((row, idx) => {
     const rank = idx + 1;
-    const rankCls = rank <= 3 && row.points > 0 ? ` rank-${rank}` : rank === 1 ? " rank-1" : "";
+    const isLeader = rank === 1;
     const el = document.createElement("div");
-    el.className = "lbRow";
+    el.className = `lbRow${isLeader ? " is-leader" : ""}`;
     el.innerHTML = `
       <div class="lb-player">
-        <span class="rank-badge${rankCls}">${rank}</span>
+        <span class="rank-num" style="width:20px;">${isLeader ? iconHtml("crown", "icon-sm icon-rose") : rank}</span>
         ${avatarHtml(row.username, "xs")}
         <span>${escapeHtml(row.username)}</span>
       </div>
@@ -1571,13 +1538,13 @@ function renderSlide() {
 
   const badge = $("resOutcomeBadge");
   if (p.outcome === 1) {
-    badge.textContent = "✓ Marked TRUE";
+    badge.innerHTML = `${iconHtml("check", "icon-sm")}<span>TRUE</span>`;
     badge.className = "status-pill status-true";
   } else if (p.outcome === 0) {
-    badge.textContent = "✕ Marked FALSE";
+    badge.innerHTML = `${iconHtml("cross", "icon-sm")}<span>FALSE</span>`;
     badge.className = "status-pill status-false";
   } else {
-    badge.textContent = "Unresolved";
+    badge.innerHTML = `${iconHtml("shield", "icon-sm")}<span>Pending</span>`;
     badge.className = "status-pill status-pending";
   }
 
@@ -1669,7 +1636,6 @@ window.addEventListener("load", () => {
 
   $("logoutBtn").addEventListener("click", onLogout);
 
-  // Board search & sort
   $("boardSearch").addEventListener("input", (e) => {
     state.boardFilters.search = e.target.value || "";
     if (state.board) renderBoardFeed(state.board);
@@ -1679,13 +1645,11 @@ window.addEventListener("load", () => {
     if (state.board) renderBoardFeed(state.board);
   });
 
-  // Stage 1
   $("savePredBtn").addEventListener("click", savePredictions);
   for (const slot of [1, 2, 3]) {
     $(`p${slot}`).addEventListener("input", updateStage1Counters);
   }
 
-  // Stage 2 vote filter buttons
   document.querySelectorAll("#voteFilterGroup [data-vfilter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.voteFilter = btn.getAttribute("data-vfilter");
@@ -1693,12 +1657,10 @@ window.addEventListener("load", () => {
     });
   });
 
-  // Admin
   $("refreshAdminBtn").addEventListener("click", renderAdmin);
   $("lockPredBtn").addEventListener("click", lockPredictions);
   $("lockVotesBtn").addEventListener("click", lockVotes);
 
-  // Resolution controls + keyboard navigation
   $("prevBtn").addEventListener("click", () => {
     state.resolve.idx = Math.max(0, state.resolve.idx - 1);
     renderSlide();
