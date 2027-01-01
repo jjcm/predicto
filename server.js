@@ -875,17 +875,13 @@ function createApp() {
   return app;
 }
 
-if (require.main === module) {
-  try {
-    createApp().listen(PORT, () => {
-      // eslint-disable-next-line no-console
-      console.log(`Predicto running on http://localhost:${PORT}`);
-    });
-  } catch (err) {
+try {
+  createApp().listen(PORT, () => {
     // eslint-disable-next-line no-console
-    console.error(err);
-    process.exit(1);
-  }
+    console.log(`Predicto running on http://localhost:${PORT}`);
+  });
+} catch (err) {
+  // eslint-disable-next-line no-console
+  console.error(err);
+  process.exit(1);
 }
-
-module.exports = { createApp };
