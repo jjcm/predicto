@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>bbgg — 2026 Predictions</title>
-    <meta name="description" content="bbgg 2026 predictions board, odds splits, and live standings." />
-    <meta property="og:title" content="bbgg — 2026 Predictions" />
-    <meta property="og:description" content="bbgg 2026 predictions board, odds splits, and live standings." />
+    <title>bbgg — {{YEAR}} Predictions</title>
+    <meta name="description" content="bbgg {{YEAR}} predictions board, odds splits, and live standings." />
+    <meta property="og:title" content="bbgg — {{YEAR}} Predictions" />
+    <meta property="og:description" content="bbgg {{YEAR}} predictions board, odds splits, and live standings." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -55,11 +55,13 @@
         <div class="hero-banner-inner">
           <div class="hero-heading-block">
             <div class="hero-year-row">
-              <span class="hero-year">2026</span>
+              <span class="hero-year">{{YEAR}}</span>
               <span class="hero-year-rule" aria-hidden="true"></span>
+              <span id="heroArchiveTag" class="archive-tag" style="display:none;"><span class="icon icon-lock icon-sm" aria-hidden="true"></span>Archive</span>
             </div>
             <h1 class="hero-title">Predictions</h1>
-            <p id="heroSubtitle" class="hero-subtitle sr-only">Loading the 2026 board…</p>
+            <p id="heroSubtitle" class="hero-subtitle sr-only">Loading the {{YEAR}} board…</p>
+            <nav id="yearSwitcher" class="segmented year-switcher" aria-label="Prediction years" style="display:none;"></nav>
           </div>
 
           <div class="hero-right">
@@ -70,6 +72,7 @@
       </div>
 
       <div class="container board-container">
+        <div id="archiveBanner" class="archive-banner" style="display:none;"></div>
         <div class="board-layout">
           <!-- Left main column: single-row filter bar + 2-col prediction cards grid -->
           <div class="board-main">
@@ -106,7 +109,7 @@
             </div>
 
             <div id="stage1Bar" class="section-bar" style="display:none;">
-              <h2 id="boardFeedTitle" class="section-title">2026 Predictor Roster</h2>
+              <h2 id="boardFeedTitle" class="section-title">{{YEAR}} Predictor Roster</h2>
               <span id="boardCountNote" class="count-note"></span>
             </div>
 
@@ -126,7 +129,7 @@
       <!-- LOGIN VIEW -->
       <section id="viewAuth" style="display:none;">
         <div class="auth-shell">
-          <a class="back-link" href="#board">&larr; Back to 2026 Predictions</a>
+          <a class="back-link" href="#board">&larr; Back to {{YEAR}} Predictions</a>
           <div class="card auth-card">
             <div class="card-hd">
               <div>
@@ -156,17 +159,17 @@
       <!-- SIGNUP VIEW -->
       <section id="viewSignup" style="display:none;">
         <div class="auth-shell">
-          <a class="back-link" href="#board">&larr; Back to 2026 Predictions</a>
+          <a class="back-link" href="#board">&larr; Back to {{YEAR}} Predictions</a>
           <div class="card auth-card">
             <div class="card-hd">
               <div>
                 <h1 class="card-title-serif">Create account</h1>
-                <p id="signupSub" class="card-sub">Join the 2026 predictions board</p>
+                <p id="signupSub" class="card-sub">Join the {{YEAR}} predictions board</p>
               </div>
             </div>
             <div class="card-bd">
               <div id="signupClosedBanner" class="callout callout-warn" style="display:none;">
-                Predictions are already locked for 2026, so new signups are closed. You can still browse the live board or sign in with an existing account.
+                Predictions are already locked for {{YEAR}}, so new signups are closed. You can still browse the live board or sign in with an existing account.
               </div>
               <div class="field">
                 <label for="suUsername">Username</label>
@@ -190,8 +193,8 @@
       <section id="viewStage1" style="display:none;">
         <div class="page-head">
           <div>
-            <a class="back-link" href="#board">&larr; 2026 Board</a>
-            <h1 class="page-title">Your 2026 Calls</h1>
+            <a class="back-link" href="#board">&larr; {{YEAR}} Board</a>
+            <h1 class="page-title">Your {{YEAR}} Calls</h1>
             <p class="page-subtitle">Draft your 3 predictions. They stay private until predictions are locked.</p>
           </div>
           <div class="page-head-right">
@@ -211,7 +214,7 @@
                 <textarea
                   id="p1"
                   maxlength="500"
-                  placeholder="Make a clear, judgeable 2026 call…"
+                  placeholder="Make a clear, judgeable {{YEAR}} call…"
                 ></textarea>
               </div>
 
@@ -223,7 +226,7 @@
                 <textarea
                   id="p2"
                   maxlength="500"
-                  placeholder="Your second 2026 call…"
+                  placeholder="Your second {{YEAR}} call…"
                 ></textarea>
               </div>
 
@@ -235,7 +238,7 @@
                 <textarea
                   id="p3"
                   maxlength="500"
-                  placeholder="Your third 2026 call…"
+                  placeholder="Your third {{YEAR}} call…"
                 ></textarea>
               </div>
 
@@ -267,9 +270,9 @@
       <section id="viewStage2" style="display:none;">
         <div class="page-head">
           <div>
-            <a class="back-link" href="#board">&larr; 2026 Board</a>
+            <a class="back-link" href="#board">&larr; {{YEAR}} Board</a>
             <h1 class="page-title">Cast Your Votes</h1>
-            <p class="page-subtitle">Call TRUE or FALSE on every other predictor’s 2026 calls. Your own calls count as TRUE automatically.</p>
+            <p class="page-subtitle">Call TRUE or FALSE on every other predictor’s {{YEAR}} calls. Your own calls count as TRUE automatically.</p>
           </div>
           <div class="page-head-right">
             <div id="voteProgressPill" class="progress-badge">0% · 0/0</div>
@@ -307,7 +310,7 @@
       <section id="viewAdmin" style="display:none;">
         <div class="page-head">
           <div>
-            <a class="back-link" href="#board">&larr; 2026 Board</a>
+            <a class="back-link" href="#board">&larr; {{YEAR}} Board</a>
             <h1 class="page-title">Admin Dashboard</h1>
             <p class="page-subtitle">Manage stage transitions and verify participant completion.</p>
           </div>
@@ -317,6 +320,39 @@
               <span class="metric-pill" id="usersPill"><strong>Users</strong> —</span>
             </div>
             <button id="refreshAdminBtn" class="btn btn-outline btn-sm" type="button">Refresh</button>
+          </div>
+        </div>
+
+        <div class="card years-card" id="yearsCard">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title-serif">Prediction Years</h2>
+              <p class="card-sub">Starting a new year moves the current one into the read-only archive</p>
+            </div>
+          </div>
+          <div class="card-bd years-card-body">
+            <div>
+              <h3 class="table-kicker">All years</h3>
+              <div id="adminYearList" class="year-list"></div>
+            </div>
+            <form id="createYearForm" class="create-year" novalidate>
+              <div class="field">
+                <label for="newYearInput">New year</label>
+                <div class="create-year-row">
+                  <input id="newYearInput" type="text" inputmode="numeric" maxlength="4" autocomplete="off" />
+                  <button id="createYearBtn" class="btn btn-mauve" type="submit">Start new year</button>
+                </div>
+              </div>
+              <p id="createYearHint" class="aside-note"></p>
+              <div id="createYearConfirm" class="callout callout-warn create-year-confirm" style="display:none;">
+                <p id="createYearConfirmText"></p>
+                <div class="create-year-row">
+                  <button id="confirmYearBtn" class="btn btn-mauve btn-sm" type="button">Confirm</button>
+                  <button id="cancelYearBtn" class="btn btn-outline btn-sm" type="button">Cancel</button>
+                </div>
+              </div>
+              <div id="createYearMsg" class="msg" role="status"></div>
+            </form>
           </div>
         </div>
 
@@ -372,7 +408,7 @@
               <div class="action-tile">
                 <div>
                   <strong>Resolution Studio</strong>
-                  <p>Present each 2026 call, mark TRUE / FALSE, and watch standings update live.</p>
+                  <p>Present each {{YEAR}} call, mark TRUE / FALSE, and watch standings update live.</p>
                 </div>
                 <a class="btn btn-true" href="#resolve">Open resolution view</a>
               </div>
@@ -393,6 +429,13 @@
               <div class="table-wrap">
                 <table class="table" id="predTable"></table>
               </div>
+              <div id="sittingOutWrap" style="display:none;">
+                <div class="table-spacer"></div>
+                <h3 class="table-kicker">Sitting out {{YEAR}}</h3>
+                <div class="table-wrap">
+                  <table class="table" id="sittingOutTable"></table>
+                </div>
+              </div>
               <div class="table-spacer"></div>
               <h3 class="table-kicker">Voting complete (must be 100%)</h3>
               <div class="table-wrap">
@@ -407,7 +450,7 @@
       <section id="viewResolve" style="display:none;">
         <div class="resolve-topbar">
           <div class="resolve-topbar-left">
-            <a class="back-link" href="#board">&larr; 2026 Board</a>
+            <a class="back-link" href="#board">&larr; {{YEAR}} Board</a>
             <span class="resolve-sep">/</span>
             <a class="back-link" href="#admin">Admin</a>
           </div>
@@ -477,7 +520,7 @@
             <div class="card-bd">
               <p class="aside-note">This page is restricted or not active in the current stage.</p>
               <div class="auth-actions">
-                <a class="btn btn-mauve" href="#board">Back to 2026 Board</a>
+                <a class="btn btn-mauve" href="#board">Back to {{YEAR}} Board</a>
                 <a class="btn btn-outline" href="#login">Sign in</a>
               </div>
             </div>
