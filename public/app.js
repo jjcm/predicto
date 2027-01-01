@@ -11,8 +11,17 @@ const AVATAR_PALETTE = [
   "#c96e94", // mauve rose
 ];
 
+// Year taken from a /YYYY path; null means the current year.
+const pathYear = (() => {
+  const m = /^\/(\d{4})\/?$/.exec(location.pathname);
+  return m ? Number(m[1]) : null;
+})();
+
+// Once loaded, every request is pinned to the year on screen so a stale tab
+// can never write into a newer year.
 async function api(path, { method = "GET", body } = {}) {
-  const res = await fetch(path, {
+  const year = state.me?.year || pathYear;
+  const res = await fetch(year ? `${path}?year=${year}` : path, {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -124,6 +133,13 @@ function humanError(err) {
     wrong_stage: "Action not allowed in the current stage.",
     not_authenticated: "Please sign in to continue.",
     not_admin: "Admin access required.",
+    year_archived: "This year is archived and read-only.",
+    year_not_found: "There is no prediction set for that year.",
+    year_exists: "That year already exists.",
+    invalid_new_year: `Enter a year between ${err?.data?.min} and ${err?.data?.max}.`,
+    current_year_unfinished: "Resolve every call in the current year before starting a new one.",
+    not_participating: "You’re sitting out this year.",
+    no_participants: "Add at least one predictor before locking.",
   };
   return map[code] || code;
 }
@@ -187,10 +203,32 @@ let state = {
   },
 };
 
+function viewYear() {
+  return state.me?.year || pathYear || "";
+}
+
+function isArchived() {
+  return !!state.me?.archived;
+}
+
+function isPlaying() {
+  return !!state.me?.authenticated && !state.me.archived && state.me.participating !== false;
+}
+
+function yearHref(year) {
+  return year === state.me?.currentYear ? "/" : `/${year}`;
+}
+
 function updateStageBadge(stage, boardCounts) {
   const badge = $("stageBadge");
   const text = $("stageBadgeText");
   if (!badge || !text) return;
+  badge.classList.toggle("is-archived", isArchived());
+  if (isArchived()) {
+    text.textContent = `${viewYear()} Archive · Read-only`;
+    badge.classList.remove("is-live");
+    return;
+  }
   let label = `Stage ${stage}`;
   let isLive = false;
   if (stage === 1) {
@@ -237,7 +275,7 @@ function updateChrome(activeNav) {
     whoPill.style.display = "none";
     logoutBtn.style.display = "none";
     loginBtn.style.display = "";
-    signupBtn.style.display = me.stage === 1 ? "" : "none";
+    signupBtn.style.display = me.stage === 1 && !me.archived ? "" : "none";
   }
 
   const navMyCalls = document.querySelector('[data-nav="my-calls"]');
@@ -245,10 +283,15 @@ function updateChrome(activeNav) {
   const navAdmin = document.querySelector('[data-nav="admin"]');
   const navResolve = document.querySelector('[data-nav="resolve"]');
 
-  if (navMyCalls) navMyCalls.style.display = me.authenticated && me.stage === 1 ? "" : "none";
-  if (navVote) navVote.style.display = me.authenticated && me.stage === 2 ? "" : "none";
-  if (navAdmin) navAdmin.style.display = me.authenticated && me.isAdmin ? "" : "none";
-  if (navResolve) navResolve.style.display = me.authenticated && me.isAdmin && me.stage === 3 ? "" : "none";
+  if (navMyCalls) navMyCalls.style.display = isPlaying() && me.stage === 1 ? "" : "none";
+  if (navVote) navVote.style.display = isPlaying() && me.stage === 2 ? "" : "none";
+  if (navAdmin) {
+    navAdmin.style.display = me.authenticated && me.isAdmin ? "" : "none";
+    navAdmin.setAttribute("href", me.archived ? "/#admin" : "#admin");
+  }
+  if (navResolve) {
+    navResolve.style.display = me.authenticated && me.isAdmin && me.stage === 3 && !me.archived ? "" : "none";
+  }
 
   let visibleNavCount = 0;
   document.querySelectorAll(".nav-link").forEach((link) => {
@@ -271,7 +314,7 @@ function route() {
 }
 
 function defaultAuthedHash() {
-  if (!state.me) return "#board";
+  if (!isPlaying()) return "#board";
   if (state.me.stage === 1) return "#my-calls";
   if (state.me.stage === 2) return "#vote";
   return "#board";
@@ -281,6 +324,17 @@ async function render() {
   await refreshMe();
   const hash = route();
   const me = state.me;
+
+  if (me.archived) {
+    if (hash === "admin" && me.isAdmin) {
+      location.replace("/#admin");
+      return;
+    }
+    if (["admin", "resolve", "my-calls", "vote", "signup"].includes(hash)) {
+      location.hash = "#board";
+      return;
+    }
+  }
 
   if (hash === "login") {
     if (me.authenticated) {
@@ -332,7 +386,7 @@ async function render() {
       location.hash = "#login";
       return;
     }
-    if (me.stage !== 1) {
+    if (me.stage !== 1 || !isPlaying()) {
       location.hash = "#board";
       return;
     }
@@ -348,7 +402,7 @@ async function render() {
       location.hash = "#login";
       return;
     }
-    if (me.stage !== 2) {
+    if (me.stage !== 2 || !isPlaying()) {
       location.hash = "#board";
       return;
     }
@@ -377,11 +431,38 @@ async function renderBoard() {
 
   const b = state.board;
   updateStageBadge(b.stage, b.counts);
+  renderYearNav(b);
   renderBoardHero(b);
   renderBoardStats(b);
   renderBoardControls(b);
   renderBoardFeed(b);
   renderBoardSidebar(b);
+}
+
+function renderYearNav(b) {
+  const years = b.years || [];
+  const switcher = $("yearSwitcher");
+  switcher.style.display = years.length > 1 ? "" : "none";
+  switcher.innerHTML = years
+    .map((y) => {
+      const active = y.year === b.year;
+      return `<a class="seg-btn${active ? " active" : ""}" href="${yearHref(y.year)}"${
+        active ? ' aria-current="page"' : ""
+      } title="${y.archived ? `${y.year} archive` : `${y.year} (current)`}">${
+        y.archived ? iconHtml("lock", "icon-sm") : ""
+      }${y.year}</a>`;
+    })
+    .join("");
+
+  $("heroArchiveTag").style.display = b.archived ? "" : "none";
+  const banner = $("archiveBanner");
+  banner.style.display = b.archived ? "" : "none";
+  banner.innerHTML = b.archived
+    ? `<span class="archive-banner-text">${iconHtml("lock", "icon-sm")}<span><strong>${
+        b.year
+      } archive.</strong> You’re viewing the final calls, votes, and standings. Nothing here can be changed.</span></span>
+       <a class="btn btn-outline btn-sm" href="/">Go to ${b.currentYear} &rarr;</a>`
+    : "";
 }
 
 function renderBoardHero(b) {
@@ -391,7 +472,7 @@ function renderBoardHero(b) {
 
   if (b.stage === 3) {
     if (b.counts.predictions === 0) {
-      subtitle.textContent = "No 2026 predictions recorded yet.";
+      subtitle.textContent = `No ${b.year} predictions recorded yet.`;
     } else if (b.counts.resolved === 0) {
       subtitle.textContent = `${b.counts.predictions} calls locked across ${b.counts.users} predictors — awaiting resolution.`;
     } else if (b.counts.pending === 0) {
@@ -400,15 +481,20 @@ function renderBoardHero(b) {
       subtitle.textContent = `${b.counts.resolved} of ${b.counts.predictions} calls resolved.`;
     }
 
-    if (me.authenticated && me.isAdmin) {
-      actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#resolve">Open Resolution Mode</a><a class="btn btn-outline btn-sm" href="#admin">Admin</a>`;
+    if (me.authenticated && me.isAdmin && !b.archived) {
+      const finished = b.counts.pending === 0;
+      actions.innerHTML = finished
+        ? `<a class="btn btn-mauve btn-sm" href="#admin">Start ${b.year + 1}</a><a class="btn btn-outline btn-sm" href="#resolve">Open Resolution Mode</a>`
+        : `<a class="btn btn-mauve btn-sm" href="#resolve">Open Resolution Mode</a><a class="btn btn-outline btn-sm" href="#admin">Admin</a>`;
     } else {
       actions.innerHTML = "";
     }
   } else if (b.stage === 2) {
     const pct = b.voting?.totalRequired ? fmtPct(b.voting.totalCompleted / b.voting.totalRequired) : "0%";
     subtitle.textContent = `${b.counts.predictions} calls locked. Voting is ${pct} complete.`;
-    if (me.authenticated) {
+    if (me.authenticated && !isPlaying()) {
+      actions.innerHTML = me.isAdmin ? `<a class="btn btn-outline btn-sm" href="#admin">Admin</a>` : "";
+    } else if (me.authenticated) {
       actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#vote">Cast Your Votes</a>${
         me.isAdmin ? `<a class="btn btn-outline btn-sm" href="#admin">Admin</a>` : ""
       }`;
@@ -417,7 +503,9 @@ function renderBoardHero(b) {
     }
   } else {
     subtitle.textContent = `${b.counts.filledPredictions} of ${b.counts.predictions} calls drafted.`;
-    if (me.authenticated) {
+    if (me.authenticated && !isPlaying()) {
+      actions.innerHTML = me.isAdmin ? `<a class="btn btn-outline btn-sm" href="#admin">Admin</a>` : "";
+    } else if (me.authenticated) {
       actions.innerHTML = `<a class="btn btn-mauve btn-sm" href="#my-calls">Edit My 3 Calls</a>${
         me.isAdmin ? `<a class="btn btn-outline btn-sm" href="#admin">Admin</a>` : ""
       }`;
@@ -825,7 +913,7 @@ function renderBoardFeed(b) {
       feed.innerHTML = `
         <div class="empty-state">
           <h3>No predictors yet</h3>
-          <p>Be the first to join and draft your 3 predictions for 2026.</p>
+          <p>Be the first to join and draft your 3 predictions for ${b.year}.</p>
           <a class="btn btn-mauve" href="#signup">Create account</a>
         </div>
       `;
@@ -974,9 +1062,9 @@ function renderBoardSidebar(b) {
       <div class="standings-hd">
         <div class="standings-hd-left">
           ${iconHtml("trophy", "icon-md icon-lavender")}
-          <h2 class="card-title-serif">Standings</h2>
+          <h2 class="card-title-serif">${b.archived ? `${b.year} Standings` : "Standings"}</h2>
         </div>
-        <span class="live-tag"><span class="live-dot"></span>${liveLabel}</span>
+        <span class="live-tag${b.archived ? " is-archived" : ""}"><span class="live-dot"></span>${liveLabel}</span>
       </div>
       <div class="standings-table-head">
         <span>#</span>
@@ -1051,6 +1139,19 @@ function renderBoardSidebar(b) {
   }
 
   spotlightEl.style.display = "none";
+  const lastYear = (b.years || []).find((y) => y.archived);
+  if (lastYear) {
+    spotlightEl.style.display = "";
+    spotlightEl.innerHTML = `
+      <div class="spotlight-hd">
+        <div class="spotlight-title">${iconHtml("trophy", "icon-md icon-gold")}<span>${lastYear.year} Archive</span></div>
+      </div>
+      <a class="spotlight-inner archive-link" href="/${lastYear.year}">
+        <p class="spotlight-quote">Revisit every ${lastYear.year} call, how everyone voted, and the final standings.</p>
+        <span class="archive-link-cta">View ${lastYear.year} results &rarr;</span>
+      </a>
+    `;
+  }
 
   if (b.stage === 2) {
     const rows = b.voting?.byUser || [];
@@ -1105,7 +1206,7 @@ function renderBoardSidebar(b) {
     <div class="standings-hd">
       <div class="standings-hd-left">
         ${iconHtml("lock", "icon-md icon-lavender")}
-        <h2 class="card-title-serif">2026 Season</h2>
+        <h2 class="card-title-serif">${b.year} Season</h2>
       </div>
       <span class="live-tag"><span class="live-dot"></span>Stage 1</span>
     </div>
@@ -1350,9 +1451,105 @@ async function saveVote(predictionId, vote) {
 // ============================================================
 // ADMIN DASHBOARD
 // ============================================================
+let pendingNewYear = null;
+
+function hideYearConfirm() {
+  pendingNewYear = null;
+  $("createYearConfirm").style.display = "none";
+}
+
+function renderAdminYears(s) {
+  const stageNames = { 1: "Submissions", 2: "Voting", 3: "Resolution" };
+  $("adminYearList").innerHTML = s.years
+    .map(
+      (y) => `
+      <div class="year-list-row">
+        <span class="year-list-num">${y.year}</span>
+        ${
+          y.archived
+            ? `<span class="archive-tag">${iconHtml("lock", "icon-sm")}Archived</span>`
+            : `<span class="live-tag"><span class="live-dot"></span>Current · ${stageNames[y.stage]}</span>`
+        }
+        <a class="btn btn-ghost btn-sm" href="${yearHref(y.year)}">View</a>
+      </div>`
+    )
+    .join("");
+
+  const input = $("newYearInput");
+  if (!input.value) input.value = String(s.currentYear + 1);
+  input.disabled = !s.canCreateYear;
+  $("createYearBtn").disabled = !s.canCreateYear;
+  $("createYearHint").textContent = s.canCreateYear
+    ? `Everyone keeps their account and starts with 3 empty calls. ${s.currentYear} stays viewable at /${s.currentYear}.`
+    : `Available once every ${s.currentYear} call has an outcome.`;
+  hideYearConfirm();
+}
+
+function onCreateYearSubmit(e) {
+  e.preventDefault();
+  setMsg($("createYearMsg"), "", "");
+  hideYearConfirm();
+  const current = state.me.currentYear;
+  const raw = $("newYearInput").value.trim();
+  const year = /^\d{4}$/.test(raw) ? Number(raw) : NaN;
+  if (state.me.years.some((y) => y.year === year)) {
+    return setMsg($("createYearMsg"), humanError({ message: "year_exists" }), "error");
+  }
+  if (!(year > current && year <= current + 10)) {
+    return setMsg($("createYearMsg"), `Enter a year between ${current + 1} and ${current + 10}.`, "error");
+  }
+  pendingNewYear = year;
+  $("createYearConfirmText").textContent = `Start ${year} now? ${current} becomes a read-only archive and its outcomes can no longer be edited. This can’t be undone from the UI.`;
+  $("confirmYearBtn").textContent = `Create ${year}`;
+  $("createYearConfirm").style.display = "";
+}
+
+async function confirmCreateYear() {
+  if (!pendingNewYear) return;
+  const btn = $("confirmYearBtn");
+  btn.disabled = true;
+  try {
+    const { year } = await api("/api/admin/years", { method: "POST", body: { year: pendingNewYear } });
+    location.assign(`/?created=${year}#admin`);
+  } catch (e) {
+    hideYearConfirm();
+    setMsg($("createYearMsg"), humanError(e), "error");
+    btn.disabled = false;
+  }
+}
+
+function rosterButtonHtml(username, participating) {
+  return `<button class="btn btn-ghost btn-xs" type="button" data-roster-user="${escapeHtml(username)}" data-participating="${
+    participating ? "1" : "0"
+  }">${participating ? "Add back" : "Sit out"}</button>`;
+}
+
+async function onRosterClick(e) {
+  const btn = e.target.closest("button[data-roster-user]");
+  if (!btn) return;
+  btn.disabled = true;
+  try {
+    await api("/api/admin/participants", {
+      method: "POST",
+      body: { username: btn.dataset.rosterUser, participating: btn.dataset.participating === "1" },
+    });
+    await refreshMe();
+    updateChrome("admin");
+    await renderAdmin();
+  } catch (err) {
+    await renderAdmin();
+    setMsg($("adminMsg"), humanError(err), "error");
+  }
+}
+
 async function renderAdmin() {
   setMsg($("adminMsg"), "", "");
   const s = await api("/api/admin/summary");
+  renderAdminYears(s);
+  if (new URLSearchParams(location.search).get("created") === String(s.year)) {
+    setMsg($("createYearMsg"), `${s.year} is live. Submissions and signups are open.`, "ok");
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
   $("stagePill").innerHTML = `<strong>Stage</strong> ${s.stage}`;
   $("usersPill").innerHTML = `<strong>Users</strong> ${s.userCount}`;
   updateStageBadge(s.stage);
@@ -1365,7 +1562,7 @@ async function renderAdmin() {
 
   const pt = $("predTable");
   pt.innerHTML = `
-    <tr><th>Predictor</th><th class="right">Filled</th></tr>
+    <tr><th>Predictor</th><th class="right">Filled</th>${s.canEditRoster ? "<th></th>" : ""}</tr>
     ${s.predictionsByUser
       .map(
         (r) =>
@@ -1373,10 +1570,23 @@ async function renderAdmin() {
             r.username
           )}</span></span></td><td class="right"><span class="status-pill ${
             Number(r.filled) === 3 ? "status-true" : "status-pending"
-          }">${r.filled}/3</span></td></tr>`
+          }">${r.filled}/3</span></td>${
+            s.canEditRoster ? `<td class="right roster-action">${rosterButtonHtml(r.username, false)}</td>` : ""
+          }</tr>`
       )
       .join("")}
   `;
+
+  const sittingOut = s.canEditRoster ? s.sittingOut || [] : [];
+  $("sittingOutWrap").style.display = sittingOut.length ? "" : "none";
+  $("sittingOutTable").innerHTML = sittingOut
+    .map(
+      (u) =>
+        `<tr><td><span class="standings-player">${avatarHtml(u, "xxs")}<span>${escapeHtml(
+          u
+        )}</span></span></td><td class="right roster-action">${rosterButtonHtml(u, true)}</td></tr>`
+    )
+    .join("");
 
   const vt = $("voteTable");
   if (!s.voteCompleteness || s.voteCompleteness.length === 0) {
@@ -1409,8 +1619,8 @@ async function lockPredictions() {
     setMsg($("adminMsg"), "Locked predictions. Stage is now 2.", "ok");
     await render();
   } catch (e) {
-    setMsg($("adminMsg"), humanError(e), "error");
     await renderAdmin();
+    setMsg($("adminMsg"), humanError(e), "error");
   }
 }
 
@@ -1421,8 +1631,8 @@ async function lockVotes() {
     setMsg($("adminMsg"), "Locked voting. Stage is now 3.", "ok");
     await render();
   } catch (e) {
-    setMsg($("adminMsg"), humanError(e), "error");
     await renderAdmin();
+    setMsg($("adminMsg"), humanError(e), "error");
   }
 }
 
@@ -1658,6 +1868,12 @@ window.addEventListener("load", () => {
   });
 
   $("refreshAdminBtn").addEventListener("click", renderAdmin);
+  $("createYearForm").addEventListener("submit", onCreateYearSubmit);
+  $("newYearInput").addEventListener("input", hideYearConfirm);
+  $("confirmYearBtn").addEventListener("click", confirmCreateYear);
+  $("cancelYearBtn").addEventListener("click", hideYearConfirm);
+  $("predTable").addEventListener("click", onRosterClick);
+  $("sittingOutTable").addEventListener("click", onRosterClick);
   $("lockPredBtn").addEventListener("click", lockPredictions);
   $("lockVotesBtn").addEventListener("click", lockVotes);
 

@@ -1,5 +1,6 @@
 const path = require("path");
 const Database = require("better-sqlite3");
+const { migrate, LEGACY_YEAR } = require("./migrate");
 
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "..", "data.sqlite");
 
@@ -60,8 +61,10 @@ function initDb() {
   if (!row) {
     db.prepare("INSERT INTO settings (key, value) VALUES ('stage', '1')").run();
   }
+
+  return migrate(db);
 }
 
-module.exports = { db, initDb, DB_PATH };
+module.exports = { db, initDb, DB_PATH, LEGACY_YEAR };
 
 

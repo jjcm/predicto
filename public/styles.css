@@ -2158,6 +2158,165 @@ textarea {
   text-align: center;
 }
 
+/* ---------- Year Switcher & Archive ---------- */
+.year-switcher {
+  margin-top: 16px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(200, 180, 230, 0.26);
+}
+.year-switcher .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 13px;
+  text-decoration: none;
+}
+.year-switcher .seg-btn .icon {
+  width: 11px;
+  height: 11px;
+  opacity: 0.8;
+}
+
+.archive-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(40, 30, 20, 0.55);
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.year-list .archive-tag {
+  background: var(--gold-soft);
+}
+
+.stage-badge.is-archived {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+  color: #f3d79e;
+}
+.stage-badge.is-archived .stage-dot,
+.live-tag.is-archived .live-dot {
+  background: var(--gold);
+  box-shadow: none;
+}
+.live-tag.is-archived {
+  color: var(--gold);
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+}
+
+.archive-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gold-border);
+  background: linear-gradient(90deg, rgba(230, 188, 114, 0.12), rgba(16, 24, 48, 0.6));
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+}
+.archive-banner-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.archive-banner-text .icon,
+.archive-banner strong {
+  color: var(--gold);
+}
+
+.archive-link {
+  color: inherit;
+}
+.archive-link:hover {
+  text-decoration: none;
+}
+.archive-link-cta {
+  color: var(--rose);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Admin: Years & Roster ---------- */
+.years-card {
+  margin-bottom: 20px;
+}
+.years-card-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.year-list {
+  display: flex;
+  flex-direction: column;
+}
+.year-list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(142, 160, 212, 0.12);
+}
+.year-list-row:last-child {
+  border-bottom: 0;
+}
+.year-list-row .btn {
+  margin-left: auto;
+}
+.year-list-num {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.create-year .field {
+  margin-bottom: 10px;
+}
+.create-year-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+.create-year input {
+  max-width: 140px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+.create-year input:disabled {
+  opacity: 0.5;
+}
+.create-year-confirm {
+  margin: 14px 0 0;
+}
+.create-year-confirm p {
+  margin: 0 0 12px;
+}
+.create-year .msg:empty {
+  display: none;
+}
+.btn-xs {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.table td.roster-action {
+  width: 1%;
+  white-space: nowrap;
+}
+
 /* ---------- Responsive (Tablet & Mobile) ---------- */
 @media (max-width: 1160px) {
   .hero-banner-inner {
@@ -2188,7 +2347,8 @@ textarea {
     grid-template-columns: 1fr;
   }
   .admin-grid,
-  .composer-grid {
+  .composer-grid,
+  .years-card-body {
     grid-template-columns: 1fr;
   }
   .vote-card {
@@ -2252,6 +2412,13 @@ textarea {
   }
   .hero-title {
     font-size: 36px;
+  }
+  .year-switcher {
+    margin-top: 12px;
+  }
+  .create-year input {
+    max-width: none;
+    min-width: 0;
   }
 
   .stats-strip {
