@@ -358,7 +358,7 @@ async function render() {
     $("signupClosedBanner").style.display = closed ? "" : "none";
     $("signupSub").textContent = closed
       ? "Signups are closed while predictions are locked"
-      : "Open until predictions are locked";
+      : `Join the ${viewYear()} predictions board. Open until predictions are locked.`;
     setMsg($("signupMsg"), "", "");
     show("viewSignup");
     return;
@@ -1870,6 +1870,7 @@ window.addEventListener("load", () => {
   $("refreshAdminBtn").addEventListener("click", renderAdmin);
   $("createYearForm").addEventListener("submit", onCreateYearSubmit);
   $("newYearInput").addEventListener("input", hideYearConfirm);
+  $("newYearInput").addEventListener("focus", (e) => e.target.select());
   $("confirmYearBtn").addEventListener("click", confirmCreateYear);
   $("cancelYearBtn").addEventListener("click", hideYearConfirm);
   $("predTable").addEventListener("click", onRosterClick);
